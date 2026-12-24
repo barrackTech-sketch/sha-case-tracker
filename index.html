@@ -130,8 +130,18 @@ document.getElementById('mpSend').onclick = async () => {
       body: JSON.stringify({ phone, amount, accountReference: ref || 'SHA-CASE' })
     });
     const text = await res.text();
-    let m = text; try { const j = JSON.parse(text); m = j.CustomerMessage || j.errorMessage || j.message || text; } catch(e) {}
-msg.textContent = (res.ok ? '✅ ' : '⚠️ ') + m + (res.ok ? '. Check your phone and enter your M-Pesa PIN.' : '');
+    let m = text, cid = null; try { const j = JSON.parse(text); m = j.CustomerMessage || j.errorMessage || j.message || text; cid = j.CheckoutRequestID || null; } catch(e) {}
+msg.textContent = (res.ok ? '✅ ' : '⚠️ ') + m + (res.ok ? '. Check your phone and enter your M-Pesa PIN. Waiting for confirmation...' : '');
+if (res.ok && cid) {
+  let tries = 0;
+  const poll = setInterval(async () => {
+    tries++;
+    const { data } = await supabase.from('payments').select('status,mpesa_receipt,result_desc').eq('checkout_request_id', cid).maybeSingle();
+    if (data && data.status === 'success') { clearInterval(poll); msg.textContent = '✅ Paid. Receipt: ' + (data.mpesa_receipt || ''); }
+    else if (data && data.status === 'failed') { clearInterval(poll); msg.textContent = '❌ Not paid: ' + (data.result_desc || 'Payment failed.'); }
+    else if (tries >= 20) { clearInterval(poll); msg.textContent = '⏳ Still waiting for confirmation. Check the payments table in Supabase.'; }
+  }, 3000);
+}
     console.log('stk-push response:', res.status, text);
   } catch (e) {
     msg.textContent = 'Failed: ' + e.message;
