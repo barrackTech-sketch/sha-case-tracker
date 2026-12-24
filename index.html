@@ -106,7 +106,7 @@ mpesaPanel.innerHTML = `
 document.body.appendChild(mpesaPanel);
 
 setInterval(() => {
-  mpesaPanel.style.display = currentUser ? 'block' : 'none';
+  mpesaPanel.style.display = document.body.innerText.includes('Sign out') ? 'block' : 'none';
 }, 1000);
 
 document.getElementById('mpSend').onclick = async () => {
