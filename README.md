@@ -1,31 +1,47 @@
 # SHA Citizen Support System
 
-A static, mobile-friendly demonstration of citizen case submission and tracking with an authenticated SHA officer workspace. This demo uses Supabase as its backend and does not connect to live government systems.
+A Vite-powered, mobile-friendly SHA citizen support demo. The public interface lets citizens submit cases and look them up by tracking code. It uses Supabase for case storage; no localStorage or mock cases are used.
 
 ## Citizen submission
 
-Open the site and choose **Submit a case**. Enter the citizen's name and phone, optional ID number, case type, county/location, and issue description. The form submits a new case with status `Received` and displays a tracking reference. No citizen login is required.
+Choose **Submit a case**, complete the form, and submit. The app generates a reference such as `SHA-2026-ABC123`, inserts the case into `public.cases` with status `Received`, and displays the reference after Supabase confirms the insert. Citizen login is not required.
 
 ## Citizen tracking
 
-Choose **Track a case** and enter the reference and phone number used on the case. The page calls the Supabase `get_case_by_tracking` RPC and shows the case category, location, status, and dates. No citizen login is required.
+Choose **Track a case** and enter the tracking code. The app queries `public.cases` by `tracking_code` and displays the status, category, county, and `created_at`. Citizen login is not required.
 
 ## Officer login
 
-Choose **Officer login** and sign in with an account created in Supabase Auth. Officers can review cases, search and filter, update a case to `Received`, `In Progress`, or `Resolved`, and save officer notes. There are no built-in demo passwords.
+The officer workspace uses Supabase Auth. Officers can sign in, view/search/filter cases, and update status. No officer password is embedded in the site.
 
-## Supabase backend
+## Supabase configuration
 
-The client is loaded from the Supabase JavaScript CDN in the root `index.html`. The Supabase project URL and **publishable** key are configured in that file. A publishable key is intended for browser use; never add a `service_role` or other secret key to this repository.
+The app uses `@supabase/supabase-js` and Vite environment variables. Copy `.env.example` to `.env` for local development and set `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. `.env` is ignored by Git. The browser bundle contains the public publishable key, so never put a `service_role` or other secret key there.
 
-The app expects a `public.cases` table with the columns used by the client and a `get_case_by_tracking` RPC that accepts `{ code: trackingCode }`. Configure and test Supabase Row Level Security and grants before deployment. At minimum, allow citizen inserts, restrict officer reads and updates to authenticated users, and expose only safe tracking fields through the RPC. Do not grant public access to unrestricted case records.
+The `public.cases` table needs `tracking_code`, `full_name`, `phone`, `county`, `category`, `description`, and `status`; tracking also reads `created_at`. Configure RLS so anonymous users can insert and perform the tracking lookup you intend, and so only authenticated officers can list and update cases. The database status constraint must allow `Received` for citizen submissions.
 
-## Deploy to Render
+## Local development
 
-Create a **Static Site** in Render from this repository. Set the root directory to the repository root, leave the build command blank, and set the publish directory to `.` (the repository root). Render will serve the root `index.html` directly. The site needs internet access to load the Supabase CDN and call Supabase.
+Install dependencies, then run:
 
-For local preview, run `py -m http.server 8000` from the repository root and open `http://localhost:8000`.
+```sh
+npm install
+npm run dev
+```
+
+Open the local URL printed by Vite. To create a production build:
+
+```sh
+npm run build
+```
+
+The static output is written to `dist/`.
+
+## Render static deployment
+
+Create a **Static Site** from this repository. Use `npm install` as the build command's install step (or Render's default npm install), `npm run build` as the build command, and `dist` as the publish directory. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Render's environment settings. Vite embeds these public values at build time, so trigger a new deploy after changing them.
 
 ## Demo notice
 
-Demo system - official approval is done by authorized SHA/government officers. Sample data and workflow do not represent official government decisions.
+Demo system - official approval is done by authorized SHA/government officers. This app does not connect to official government systems.
+

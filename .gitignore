@@ -13,3 +13,5 @@ build/
 Thumbs.db
 .vscode/
 .idea/
+
+.pnpm-store/
