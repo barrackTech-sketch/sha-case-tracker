@@ -91,7 +91,7 @@ byId('logoutBtn').onclick=async()=>{const button=byId('logoutBtn');busy(button,t
 
 </script>
 
-<div id="printReceipt" class="print-receipt"></div><div class="app-footer">Social Health Authority - Citizen Support Demo</div><script>
+<div id="printReceipt" class="print-receipt"></div><div class="app-footer">Social Health Authority - Citizen Support Demo</div><script type="module">
 (function(){function save(){try{if(typeof cases!=='undefined'&&cases.length)localStorage.setItem('casesCache',JSON.stringify(cases))}catch(e){}}function restore(){try{if(typeof cases!=='undefined'&&!cases.length){var c=JSON.parse(localStorage.getItem('casesCache')||'[]');if(c.length){cases=c;if(typeof render==='function')render();document.querySelectorAll('div,p').forEach(function(el){if(el.children.length===0&&el.textContent.indexOf('Cases could not be loaded')===0)el.textContent='Offline: showing last synced cases'})}}}catch(e){}}setInterval(function(){save();if(!navigator.onLine)restore()},2000)})();
 // --- M-Pesa STK Push panel (officers only) ---
 const mpesaPanel = document.createElement('div');
