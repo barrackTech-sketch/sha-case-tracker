@@ -131,7 +131,7 @@ document.getElementById('mpSend').onclick = async () => {
     });
     const text = await res.text();
     let m = text; try { const j = JSON.parse(text); m = j.CustomerMessage || j.errorMessage || j.message || text; } catch(e) {}
-msg.textContent = (res.ok ? '✅ ' : '⚠️ ') + m + (res.ok ? ' Check your phone and enter your M-Pesa PIN.' : '');
+msg.textContent = (res.ok ? '✅ ' : '⚠️ ') + m + (res.ok ? '. Check your phone and enter your M-Pesa PIN.' : '');
     console.log('stk-push response:', res.status, text);
   } catch (e) {
     msg.textContent = 'Failed: ' + e.message;
