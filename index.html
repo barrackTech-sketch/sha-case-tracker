@@ -93,6 +93,37 @@ byId('logoutBtn').onclick=async()=>{const button=byId('logoutBtn');busy(button,t
 
 <div id="printReceipt" class="print-receipt"></div><div class="app-footer">Social Health Authority - Citizen Support Demo</div><script>
 (function(){function save(){try{if(typeof cases!=='undefined'&&cases.length)localStorage.setItem('casesCache',JSON.stringify(cases))}catch(e){}}function restore(){try{if(typeof cases!=='undefined'&&!cases.length){var c=JSON.parse(localStorage.getItem('casesCache')||'[]');if(c.length){cases=c;if(typeof render==='function')render();document.querySelectorAll('div,p').forEach(function(el){if(el.children.length===0&&el.textContent.indexOf('Cases could not be loaded')===0)el.textContent='Offline: showing last synced cases'})}}}catch(e){}}setInterval(function(){save();if(!navigator.onLine)restore()},2000)})();
+// --- M-Pesa STK Push panel (officers only) ---
+const mpesaPanel = document.createElement('div');
+mpesaPanel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;background:#fff;border:1px solid #ddd;border-radius:12px;padding:16px;width:260px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:none;font-family:sans-serif';
+mpesaPanel.innerHTML = `
+  <strong style="display:block;margin-bottom:10px">M-Pesa Payment</strong>
+  <input id="mpPhone" placeholder="Phone e.g. 0712345678" style="width:100%;margin-bottom:8px;padding:8px;box-sizing:border-box">
+  <input id="mpAmount" type="number" placeholder="Amount (KES)" style="width:100%;margin-bottom:8px;padding:8px;box-sizing:border-box">
+  <input id="mpRef" placeholder="Case reference" style="width:100%;margin-bottom:8px;padding:8px;box-sizing:border-box">
+  <button id="mpSend" style="width:100%;padding:10px;background:#0a7d2c;color:#fff;border:none;border-radius:8px;cursor:pointer">Send STK Push</button>
+  <p id="mpMsg" style="margin:8px 0 0;font-size:13px"></p>`;
+document.body.appendChild(mpesaPanel);
+
+setInterval(() => {
+  mpesaPanel.style.display = currentUser ? 'block' : 'none';
+}, 1000);
+
+document.getElementById('mpSend').onclick = async () => {
+  const phone = document.getElementById('mpPhone').value.trim();
+  const amount = Number(document.getElementById('mpAmount').value);
+  const ref = document.getElementById('mpRef').value.trim();
+  const msg = document.getElementById('mpMsg');
+  if (!phone || !amount) { msg.textContent = 'Enter phone and amount.'; return; }
+  msg.textContent = 'Sending prompt...';
+  const { data, error } = await supabase.functions.invoke('stk-push', {
+    body: { phone, amount, accountReference: ref || 'SHA-CASE' }
+  });
+  msg.textContent = error
+    ? 'Failed: ' + error.message
+    : 'Prompt sent. Ask the customer to enter their M-Pesa PIN.';
+  console.log('stk-push result:', data, error);
+};
 </script></body></html>
 <script>
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
