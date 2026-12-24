@@ -116,13 +116,25 @@ document.getElementById('mpSend').onclick = async () => {
   const msg = document.getElementById('mpMsg');
   if (!phone || !amount) { msg.textContent = 'Enter phone and amount.'; return; }
   msg.textContent = 'Sending prompt...';
-  const { data, error } = await supabase.functions.invoke('stk-push', {
-    body: { phone, amount, accountReference: ref || 'SHA-CASE' }
-  });
-  msg.textContent = error
-    ? 'Failed: ' + error.message
-    : 'Prompt sent. Ask the customer to enter their M-Pesa PIN.';
-  console.log('stk-push result:', data, error);
+    try {
+    const ctrl = new AbortController();
+    setTimeout(() => ctrl.abort(), 20000);
+    const res = await fetch(import.meta.env.VITE_SUPABASE_URL + '/functions/v1/stk-push', {
+      method: 'POST',
+      signal: ctrl.signal,
+      headers: {
+        'Content-Type': 'application/json',
+        'apikey': import.meta.env.VITE_SUPABASE_ANON_KEY,
+        'Authorization': 'Bearer ' + import.meta.env.VITE_SUPABASE_ANON_KEY
+      },
+      body: JSON.stringify({ phone, amount, accountReference: ref || 'SHA-CASE' })
+    });
+    const text = await res.text();
+    msg.textContent = 'Response ' + res.status + ': ' + text;
+    console.log('stk-push response:', res.status, text);
+  } catch (e) {
+    msg.textContent = 'Failed: ' + e.message;
+  }
 };
 </script></body></html>
 <script>
