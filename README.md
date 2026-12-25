@@ -45,3 +45,8 @@ Create a **Static Site** from this repository. Use `npm install` as the build co
 
 Demo system - official approval is done by authorized SHA/government officers. This app does not connect to official government systems.
 
+
+
+## Case notes and status history
+
+Apply supabase/migrations/20261227000100_create_case_notes.sql to the Supabase project (for example, in the SQL Editor) before using officer notes. It creates the append-only public.case_notes table linked to public.cases.id, enables authenticated read/insert access, and records status changes with a database trigger. No update or delete policy is provided.
