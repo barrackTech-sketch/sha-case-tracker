@@ -22,7 +22,7 @@
 .sha-links a{background:#0b6e4f;color:#fff;padding:12px 16px;border-radius:999px;font-weight:700;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.3);text-align:center}
 @media print{.sha-links{display:none}}
 @media print{.wa-btn{display:none}}
-.dashboard-banner{width:100%;height:220px;overflow:hidden;border-radius:16px;margin:0 0 20px}.dashboard-banner img{display:block;width:100%;height:100%;object-fit:cover;border-radius:16px;transform-origin:center;animation:bannerZoom 18s ease-in-out infinite alternate}@keyframes bannerZoom{from{transform:scale(1)}to{transform:scale(1.08)}}@media(max-width:650px){.dashboard-banner{height:150px}}@media(prefers-reduced-motion:reduce){.dashboard-banner img{animation:none}}.landing-banner{height:180px;overflow:hidden;border-radius:16px;margin:-29px -29px 23px}.landing-banner img{display:block;width:100%;height:100%;object-fit:cover;border-radius:16px;transform-origin:center;animation:bannerZoom 18s ease-in-out infinite alternate}@media(max-width:650px){.landing-banner{height:120px;margin:-21px -21px 20px}}</style>
+.dashboard-banner{width:100%;height:220px;overflow:hidden;border-radius:16px;margin:0 0 20px}.dashboard-banner img{display:block;width:100%;height:100%;object-fit:cover;object-position:center 15%;border-radius:16px;transform-origin:center;animation:bannerZoom 18s ease-in-out infinite alternate}@keyframes bannerZoom{from{transform:scale(1)}to{transform:scale(1.08)}}@media(max-width:650px){.dashboard-banner{height:150px}}@media(prefers-reduced-motion:reduce){.dashboard-banner img{animation:none}}.landing-banner{height:180px;overflow:hidden;border-radius:16px;margin:-29px -29px 23px}.landing-banner img{display:block;width:100%;height:100%;object-fit:cover;border-radius:16px;transform-origin:center;animation:bannerZoom 18s ease-in-out infinite alternate}@media(max-width:650px){.landing-banner{height:120px;margin:-21px -21px 20px}}</style>
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#0b6e4f">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -98,7 +98,7 @@ byId('logoutBtn').onclick=async()=>{const button=byId('logoutBtn');busy(button,t
 (function(){function save(){try{if(typeof cases!=='undefined'&&cases.length)localStorage.setItem('casesCache',JSON.stringify(cases))}catch(e){}}function restore(){try{if(typeof cases!=='undefined'&&!cases.length){var c=JSON.parse(localStorage.getItem('casesCache')||'[]');if(c.length){cases=c;if(typeof render==='function')render();document.querySelectorAll('div,p').forEach(function(el){if(el.children.length===0&&el.textContent.indexOf('Cases could not be loaded')===0)el.textContent='Offline: showing last synced cases'})}}}catch(e){}}setInterval(function(){save();if(!navigator.onLine)restore()},2000)})();
 // --- M-Pesa STK Push panel (officers only) ---
 const mpesaPanel = document.createElement('div');
-mpesaPanel.style.cssText = 'position:fixed;right:16px;bottom:16px;z-index:9999;background:#fff;border:1px solid #ddd;border-radius:12px;padding:16px;width:260px;box-shadow:0 8px 24px rgba(0,0,0,.18);display:none;font-family:sans-serif';
+mpesaPanel.style.cssText = 'position:static;background:#fff;border:1px solid #ddd;border-radius:12px;padding:16px;width:260px;max-width:100%;margin:0 0 20px auto;box-shadow:0 8px 24px rgba(0,0,0,.18);display:none;font-family:sans-serif';
 mpesaPanel.innerHTML = `
   <strong style="display:block;margin-bottom:10px">M-Pesa Payment</strong>
   <input id="mpPhone" placeholder="Phone e.g. 0712345678" style="width:100%;margin-bottom:8px;padding:8px;box-sizing:border-box">
@@ -106,7 +106,7 @@ mpesaPanel.innerHTML = `
   <input id="mpRef" placeholder="Case reference" style="width:100%;margin-bottom:8px;padding:8px;box-sizing:border-box">
   <button id="mpSend" style="width:100%;padding:10px;background:#0a7d2c;color:#fff;border:none;border-radius:8px;cursor:pointer">Send STK Push</button>
   <p id="mpMsg" style="margin:8px 0 0;font-size:13px"></p>`;
-document.body.appendChild(mpesaPanel);
+document.getElementById('dashboardView').insertBefore(mpesaPanel,document.getElementById('dashboardError'));
 
 setInterval(() => {
   mpesaPanel.style.display = document.body.innerText.includes('Sign out') ? 'block' : 'none';
