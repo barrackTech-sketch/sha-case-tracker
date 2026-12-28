@@ -3,6 +3,9 @@ const VIDEO_BUCKET = 'case-videos';
 const VIDEO_LIMIT = 100 * 1024 * 1024;
 const VIDEO_MIME = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
 const byId = id => document.getElementById(id);
+const storageErrorMessage = error => /bucket not found/i.test(error?.message || '')
+  ? 'Case video storage is not set up. An administrator must run supabase/migrations/20261228000100_create_case_videos_bucket.sql in the Supabase SQL Editor. No case was submitted.'
+  : (error?.message || 'Case video storage is temporarily unavailable.');
 
 function validateVideo(file) {
   if (!file) return 'Choose a video file.';
@@ -47,6 +50,7 @@ async function uploadVideo(trackingCode, file, progressElement) {
       } else {
         let message = 'Video upload failed. Please try again.';
         try { const response = JSON.parse(xhr.responseText); message = response.message || response.error || message; } catch {}
+        if (/bucket not found/i.test(message)) message = storageErrorMessage({ message });
         reject(Error(message));
       }
     };
@@ -138,7 +142,7 @@ async function refreshCaseVideo(trackingCode) {
   const { data, error } = await videoSupabase.storage.from(VIDEO_BUCKET).list(trackingCode, { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
   if (error) {
     content.innerHTML = '<p class="video-empty">Video could not be loaded.</p>';
-    errorNode.textContent = error.message || 'Storage access failed.';
+    errorNode.textContent = storageErrorMessage(error);
     return;
   }
   const objects = (data || []).filter(item => /\.(mp4|mov|webm)$/i.test(item.name)).sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
@@ -153,7 +157,7 @@ async function refreshCaseVideo(trackingCode) {
   const { data: signed, error: signedError } = await videoSupabase.storage.from(VIDEO_BUCKET).createSignedUrl(path, 3600);
   if (signedError || !signed?.signedUrl) {
     content.innerHTML = '<p class="video-empty">Video could not be played.</p>';
-    errorNode.textContent = signedError?.message || 'Could not create a secure video link.';
+    errorNode.textContent = storageErrorMessage(signedError || new Error('Could not create a secure video link.'));
     return;
   }
   section.dataset.videoPath = path;
@@ -202,7 +206,7 @@ function mountVideoPanel() {
         }
         await refreshCaseVideo(code);
       } catch (error) {
-        errorNode.textContent = error.message || 'Video upload failed.';
+        errorNode.textContent = storageErrorMessage(error);
       } finally {
         removeButton.disabled = false;
         event.target.value = '';
@@ -220,7 +224,7 @@ function mountVideoPanel() {
         if (error) throw error;
         await refreshCaseVideo(detail.querySelector('.detailid').textContent.trim());
       } catch (error) {
-        errorNode.textContent = error.message || 'Video could not be removed.';
+        errorNode.textContent = storageErrorMessage(error);
       } finally { button.disabled = false; }
     });
   }
