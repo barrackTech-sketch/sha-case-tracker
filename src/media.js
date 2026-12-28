@@ -121,9 +121,15 @@ async function createPost(event) {
 async function liveToken(sessionId, mode) {
   const { data, error } = await sb.auth.getSession();
   if (error || !data.session?.access_token) throw Error('Sign in again to use live video.');
-  const response = await fetch('/api/livekit/token', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ sessionId, mode }) });
+  const endpoint = '/api/livekit/token';
+  let response;
+  try {
+    response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ sessionId, mode }) });
+  } catch (requestError) {
+    throw Error('Token request to ' + endpoint + ' failed: ' + (requestError.message || 'network error'));
+  }
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw Error(result.error || 'LiveKit could not create a session token.');
+  if (!response.ok) throw Error(result.error || 'Token endpoint returned HTTP ' + response.status + '.');
   return result;
 }
 async function startLive() {

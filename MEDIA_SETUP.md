@@ -12,12 +12,16 @@ RLS and Storage policies grant access to authenticated officers only. The databa
 Use a Render **Web Service** from this repository. The included `render.yaml` sets its plan and commands. Configure these values in Render Web Service > Environment, and in local `.env` for development:
 
 ```env
+SUPABASE_URL=https://your-project.supabase.co
+SUPABASE_SERVICE_ROLE_KEY=server-only-api-key
 VITE_SUPABASE_URL=https://your-project.supabase.co
 VITE_SUPABASE_ANON_KEY=your-publishable-key
 LIVEKIT_URL=wss://your-livekit-project.livekit.cloud
 LIVEKIT_API_KEY=your-livekit-api-key
 LIVEKIT_API_SECRET=your-livekit-api-secret
 ```
+
+Set the Supabase server values in Render Web Service > Environment. `SUPABASE_SERVICE_ROLE_KEY` may contain a modern `sb_secret_` key or a legacy `service_role` JWT; the server passes it as the Supabase API key while the officer's access token remains the `Authorization` bearer, so the session query continues to use officer RLS. `SUPABASE_SECRET_KEY` is also accepted as an alternate variable name. These keys must stay server-side.
 
 Get the LiveKit values from LiveKit Cloud > Project Settings > Keys. Keep `LIVEKIT_API_SECRET` server-side. Do not prefix it with `VITE_` or commit its value. The API validates the officer session and session row before issuing a short-lived room token.
 
