@@ -2,6 +2,7 @@ services:
   - type: web
     name: sha-citizen-support-system
     runtime: node
+    plan: free
     buildCommand: pnpm install --frozen-lockfile && pnpm run build
     startCommand: pnpm start
     healthCheckPath: /health
