@@ -14,12 +14,26 @@ app.use(express.json({ limit: '1mb' }));
 
 app.get('/health', (_req, res) => res.json({ ok: true }));
 
+const vercelOrigin = 'https://sha-case-tracker.vercel.app';
+function tokenCors(req, res, next) {
+  const origin = req.get('origin');
+  if (origin === vercelOrigin) {
+    res.set('Access-Control-Allow-Origin', vercelOrigin);
+    res.set('Access-Control-Allow-Methods', 'POST, OPTIONS');
+    res.set('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.vary('Origin');
+  }
+  next();
+}
+
+app.options('/api/livekit/token', tokenCors, (_req, res) => res.sendStatus(204));
+
 function tokenError(res, status, reason, message) {
   console.error('[livekit.token] ' + reason);
   return res.status(status).json({ error: message });
 }
 
-app.post('/api/livekit/token', async (req, res) => {
+app.post('/api/livekit/token', tokenCors, async (req, res) => {
   const authorization = req.get('authorization') || '';
   const accessToken = authorization.match(/^Bearer\s+(.+)$/i)?.[1];
   const { sessionId, mode } = req.body || {};

@@ -121,10 +121,10 @@ async function createPost(event) {
 async function liveToken(sessionId, mode) {
   const { data, error } = await sb.auth.getSession();
   if (error || !data.session?.access_token) throw Error('Sign in again to use live video.');
-  // Keep the request path identical to the Express route. Resolve the URL only
-  // for diagnostics so a 404 message shows which deployed origin was contacted.
-  const endpoint = '/api/livekit/token';
-  const requestedUrl = new URL(endpoint, window.location.origin).href;
+  const apiBaseUrl = import.meta.env.VITE_API_BASE_URL?.replace(/\/+$/, '');
+  if (!apiBaseUrl) throw Error('Live video service is not configured. Set VITE_API_BASE_URL in the frontend deployment.');
+  const endpoint = `${apiBaseUrl}/api/livekit/token`;
+  const requestedUrl = endpoint;
   let response;
   try {
     response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ sessionId, mode }) });
