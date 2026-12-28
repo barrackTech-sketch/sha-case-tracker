@@ -53,4 +53,6 @@ Apply supabase/migrations/20261227000100_create_case_notes.sql to the Supabase p
 
 Apply supabase/migrations/20261228000100_create_case_videos_bucket.sql in the Supabase SQL Editor to enable case videos. It creates the private case-videos Storage bucket with a 100 MB limit for MP4, MOV, and WebM. Anonymous users can upload only; authenticated officers can read, add, replace, and remove case videos. Videos are not shown on public tracking pages.
 
+For the officer Media page, run `supabase/migrations/20261230000100_create_officer_posts_media.sql`. It creates `officer_posts`, `officer_post_comments`, `officer_live_sessions`, and the private `officer-media` bucket. See [MEDIA_SETUP.md](MEDIA_SETUP.md) for LiveKit environment variables and a two-officer test flow.
+
 The app uses the exact bucket ID `case-videos`. Run the migration above once in Supabase Dashboard → SQL Editor; it creates the bucket and required Storage policies, so no separate bucket creation is needed. If creating the bucket manually instead, set its ID to `case-videos`, visibility to Private, maximum file size to 100 MB, and allowed MIME types to `video/mp4`, `video/quicktime`, and `video/webm`; still run the migration's policy statements so citizen uploads and officer operations work.

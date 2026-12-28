@@ -1,10 +1,15 @@
 # Officer Media setup
 
-Apply `supabase/migrations/20261229000100_create_officer_media.sql` once in Supabase Dashboard > SQL Editor. It creates `public.media_posts`, `public.media_comments`, and the private `officer-media` bucket with authenticated officer policies. Admin delete access uses the trusted Supabase JWT `app_metadata.role = 'admin'` claim.
+Run `supabase/migrations/20261230000100_create_officer_posts_media.sql` in Supabase Dashboard > SQL Editor. It creates:
 
-Create or use a Render **Web Service** from this repository. The static site alone cannot mint safe LiveKit participant tokens. The included `render.yaml` has the build and start commands.
+- `public.officer_posts` for captions, image paths, video paths, and case references.
+- `public.officer_post_comments` for officer comments.
+- `public.officer_live_sessions` for LiveKit session state.
+- The private `officer-media` bucket and storage policies.
 
-Set these variables in Render Web Service > Environment. Add them to local `.env` when running locally:
+RLS and Storage policies grant access to authenticated officers only. The database checks `app_metadata.role` when present; accounts without a role continue to use the existing officer-login convention. The app has no anonymous Media routes or public bucket URLs.
+
+Use a Render **Web Service** from this repository. The included `render.yaml` sets its plan and commands. Configure these values in Render Web Service > Environment, and in local `.env` for development:
 
 ```env
 VITE_SUPABASE_URL=https://your-project.supabase.co
@@ -14,8 +19,8 @@ LIVEKIT_API_KEY=your-livekit-api-key
 LIVEKIT_API_SECRET=your-livekit-api-secret
 ```
 
-Get the LiveKit values from LiveKit Cloud > Project Settings > Keys. `LIVEKIT_API_SECRET` is server-only. Do not put it in a variable starting with `VITE_`, and do not commit the real value. The browser receives a short-lived token from the authenticated Node API.
+Get the LiveKit values from LiveKit Cloud > Project Settings > Keys. Keep `LIVEKIT_API_SECRET` server-side. Do not prefix it with `VITE_` or commit its value. The API validates the officer session and session row before issuing a short-lived room token.
 
-For local development, run `pnpm run dev:api` in one terminal and `pnpm run dev` in another, then open the Vite URL. The Vite proxy forwards `/api` requests to the local API. Camera and microphone access require HTTPS when deployed; localhost is allowed by browsers.
+For local development, start `pnpm run dev:api` in one terminal and `pnpm run dev` in another, then open the Vite URL. Vite proxies `/api` to the Node service. Deployed camera and microphone access requires HTTPS; browsers allow it on localhost.
 
-Live recordings are captured from the host's local camera and microphone tracks while the LiveKit room is active. When the host ends the stream, the recording uploads to private Supabase Storage and the live post becomes a video post. If recording/upload fails, the live post remains in the feed, the UI shows an error, and the recording can be retried while it remains in the host's page session.
+To test, sign in with one officer account, open Media, create a caption/image/video post, and add a comment. Use a second officer account in another browser or private window to confirm the feed and comment visibility. Start a titled live session from the first account and join it from the second. End the live from the host account and confirm the feed marks it ended.

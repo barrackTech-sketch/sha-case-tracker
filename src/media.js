@@ -2,354 +2,237 @@ import './media.css';
 import { Room, RoomEvent, Track } from 'livekit-client';
 
 const sb = window.sb;
-const MEDIA_BUCKET = 'officer-media';
-const MEDIA_LIMIT = 200 * 1024 * 1024;
+const BUCKET = 'officer-media';
+const MAX_FILE = 200 * 1024 * 1024;
 const $ = id => document.getElementById(id);
-const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
-const state = { user: null, posts: [], comments: [], room: null, recorder: null, recordingParts: [], hostPost: null, localTracks: [], watching: null, watchingRoom: null, polling: null, pendingRecording: null, loading: false };
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const state = { user: null, room: null, hostSession: null, feedTimer: null, posts: [], comments: [], fileUrls: [] };
+const MIME = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
 
-async function getOfficer() {
+async function currentOfficer() {
   const { data, error } = await sb.auth.getUser();
   if (error || !data?.user) throw Error('Your officer session has expired. Sign in again.');
+  const role = data.user.app_metadata?.role;
+  if (role && !['officer', 'admin'].includes(role)) throw Error('This Media section is available to SHA officers only.');
   state.user = data.user;
   return data.user;
 }
-function officerName(user = state.user) {
-  return user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || 'SHA Officer';
-}
-function isAdmin() {
-  return state.user?.app_metadata?.role === 'admin';
-}
-function showMediaError(message) {
-  const node = $('mediaError');
-  if (node) { node.textContent = message; node.hidden = !message; }
-}
-function showMediaSuccess(message) {
-  const node = $('mediaSuccess');
-  if (node) { node.textContent = message; node.hidden = !message; }
-}
-function mediaDate(value) {
-  const date = new Date(value);
-  return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short' }).format(date) : '';
-}
-function disable(button, on, label) {
-  if (!button) return;
-  if (on) { button.dataset.oldLabel = button.textContent; button.disabled = true; if (label) button.textContent = label; }
-  else { button.disabled = false; if (button.dataset.oldLabel) button.textContent = button.dataset.oldLabel; }
-}
+function nameOf(user = state.user) { return user?.user_metadata?.full_name || user?.user_metadata?.name || user?.email || 'SHA Officer'; }
+function dateOf(value) { const date = new Date(value); return Number.isFinite(date.getTime()) ? new Intl.DateTimeFormat('en-KE', { dateStyle: 'medium', timeStyle: 'short' }).format(date) : ''; }
+function errorText(message = '') { const node = $('mediaError'); if (node) { node.textContent = message; node.hidden = !message; } }
+function successText(message = '') { const node = $('mediaSuccess'); if (node) { node.textContent = message; node.hidden = !message; } }
+function setBusy(button, busy, label) { if (!button) return; if (busy) { button.dataset.prior = button.textContent; button.disabled = true; if (label) button.textContent = label; } else { button.disabled = false; button.textContent = button.dataset.prior || button.textContent; delete button.dataset.prior; } }
 
-function installMediaPage() {
-  const root = $('otherStats');
-  root.innerHTML = '<div class="media-page"><p class="media-intro">Share officer updates, images, videos, and live briefings with the authenticated SHA team.</p><div id="mediaError" class="media-error" role="alert" hidden></div><div id="mediaSuccess" class="media-success" role="status" hidden></div><div class="media-grid"><section class="media-card"><h3>Start a live briefing</h3><p class="media-intro">Your camera and microphone will be shared with logged-in officers.</p><div class="media-live-tools"><label class="media-field">Live title<input id="mediaLiveTitle" maxlength="180" placeholder="Briefing title" required></label><button class="btn primary" id="mediaStartLive" type="button">Go live</button></div><div id="mediaLiveStatus" class="media-live-status" hidden><span class="media-live-dot"></span><b>LIVE</b><span id="mediaLiveLabel"></span><button class="btn" id="mediaEndLive" type="button">End live</button></div><div id="mediaHostStage" class="media-live-stage" hidden></div></section><section class="media-card"><h3>Post an image or video</h3><form id="mediaUploadForm" class="media-form"><label class="media-field">Title *<input id="mediaTitle" maxlength="180" required placeholder="Give this update a title"></label><label class="media-field">Caption or comment<textarea id="mediaCaption" maxlength="5000" placeholder="Add context for other officers"></textarea></label><label class="media-field">Link to case (optional)<input id="mediaCaseCode" list="mediaCaseOptions" placeholder="SHA-2026-ABC123"><datalist id="mediaCaseOptions"></datalist></label><label class="media-field">Image or video *<input id="mediaFile" type="file" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/quicktime,video/webm,.jpg,.jpeg,.png,.webp,.gif,.mp4,.mov,.webm" required><small>Images and MP4, MOV, or WebM videos; maximum 200 MB.</small></label><button class="btn primary" id="mediaUploadButton" type="submit">Post media</button></form></section></div><section id="mediaWatchPanel" class="media-card" hidden><div class="media-post-meta"><h3 id="mediaWatchTitle">Live briefing</h3><button class="btn" id="mediaStopWatching" type="button">Stop watching</button></div><div id="mediaWatchStage" class="media-watch-stage"></div></section><div class="media-post-meta"><h3>Media feed</h3><button class="btn" id="mediaRefresh" type="button">Refresh</button></div><div id="mediaFeed" class="media-feed"><div class="media-empty">Loading media…</div></div></div>';
-  $('mediaStartLive').addEventListener('click', startLive);
-  $('mediaEndLive').addEventListener('click', endLive);
-  $('mediaUploadForm').addEventListener('submit', uploadPost);
-  $('mediaRefresh').addEventListener('click', loadFeed);
-  $('mediaStopWatching').addEventListener('click', stopWatching);
-  if (state.room && state.hostPost) {
-    $('mediaLiveStatus').hidden = false;
-    $('mediaLiveLabel').textContent = state.hostPost.title;
-    $('mediaStartLive').hidden = true;
-    $('mediaHostStage').hidden = false;
-    const camera = state.room.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
-    if (camera) { const video = camera.attach(); video.autoplay = true; video.muted = true; video.playsInline = true; $('mediaHostStage').replaceChildren(video); }
-  }
-  loadCaseOptions();
-  loadFeed();
+function mediaPageMarkup() {
+  return '<div class="media-page"><p class="media-intro">Share officer updates, images, videos, and live briefings with the authenticated SHA team.</p><div id="mediaError" class="media-error" role="alert" hidden></div><div id="mediaSuccess" class="media-success" role="status" hidden></div><div class="media-grid"><section class="media-card"><h3>Go Live</h3><p class="media-intro">Start a live video session. Other logged-in officers can join to watch and comment.</p><div class="media-live-tools"><label class="media-field">Live title<input id="mediaLiveTitle" maxlength="180" placeholder="Briefing title" required></label><button class="btn primary" id="mediaStartLive" type="button">Go Live</button></div><div id="mediaLiveStatus" class="media-live-status" hidden><span class="media-live-dot"></span><b>LIVE</b><span id="mediaLiveLabel"></span><button class="btn" id="mediaEndLive" type="button">End Live</button></div><div id="mediaHostStage" class="media-live-stage" hidden></div></section><section class="media-card"><h3>Create a post</h3><form id="mediaUploadForm" class="media-form"><label class="media-field">Caption<textarea id="mediaCaption" maxlength="5000" placeholder="Write an update for other officers"></textarea></label><label class="media-field">Images (optional)<input id="mediaImages" type="file" accept="image/jpeg,image/png,image/webp,image/gif,.jpg,.jpeg,.png,.webp,.gif" multiple capture="environment"><small>Select one or more images from your camera or gallery. 200 MB max each.</small></label><div id="mediaImagePreviews" class="media-preview-grid"></div><label class="media-field">Video (optional)<input id="mediaVideo" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" capture="environment"><small>One MP4, MOV, or WebM video; maximum 200 MB.</small></label><div id="mediaVideoPreview" class="media-video-preview"></div><label class="media-field">Link to case (optional)<input id="mediaCaseCode" list="mediaCaseOptions" placeholder="SHA-2026-ABC123"><datalist id="mediaCaseOptions"></datalist></label><div id="mediaUploadProgress" class="media-upload-progress" hidden><progress max="100" value="0"></progress><span>Uploading 0%</span></div><button class="btn primary" id="mediaUploadButton" type="submit">Post</button></form></section></div><section id="mediaWatchPanel" class="media-card" hidden><div class="media-post-meta"><h3 id="mediaWatchTitle">Live session</h3><button class="btn" id="mediaStopWatching" type="button">Stop watching</button></div><div id="mediaWatchStage" class="media-watch-stage"></div></section><div class="media-post-meta"><h3>Media feed</h3><button class="btn" id="mediaRefresh" type="button">Refresh</button></div><div id="mediaFeed" class="media-feed"><div class="media-empty">Loading media…</div></div></div>';
 }
 
 export async function openMediaPage() {
-  if (state.polling) clearInterval(state.polling);
+  if (state.feedTimer) clearInterval(state.feedTimer);
+  await currentOfficer();
   document.querySelectorAll('[data-page="media"]').forEach(button => button.classList.add('active'));
   document.querySelectorAll('.nav button[data-page]:not([data-page="media"])').forEach(button => button.classList.remove('active'));
-  $('dashboardView').hidden = true;
-  $('caseView').hidden = true;
-  $('otherView').hidden = false;
-  $('metrics').hidden = true;
-  $('pagetitle').textContent = 'Media';
-  $('pageintro').textContent = 'Officer media and live briefings.';
-  $('otherTitle').textContent = 'Media';
-  $('otherText').textContent = 'Officer media and live briefings.';
-  $('otherText').hidden = false;
-  $('sidebar').classList.remove('open');
-  await getOfficer();
-  installMediaPage();
-  state.polling = setInterval(() => { if (!$('otherView').hidden && $('pagetitle').textContent === 'Media') loadFeed(); }, 15000);
+  $('dashboardView').hidden = true; $('caseView').hidden = true; $('otherView').hidden = false; $('metrics').hidden = true;
+  $('pagetitle').textContent = 'Media'; $('pageintro').textContent = 'Officer media and live sessions.'; $('otherTitle').textContent = 'Media'; $('otherText').hidden = true;
+  $('sidebar').classList.remove('open'); $('otherStats').innerHTML = mediaPageMarkup();
+  $('mediaStartLive').onclick = startLive; $('mediaEndLive').onclick = endLive;
+  $('mediaUploadForm').onsubmit = createPost; $('mediaRefresh').onclick = loadFeed; $('mediaStopWatching').onclick = stopWatching;
+  $('mediaImages').onchange = previewImages; $('mediaVideo').onchange = previewVideo;
+  $('mediaCaseCode').setAttribute('list', 'mediaCaseOptions');
+  await loadCaseOptions(); await loadFeed();
+  if (state.room && state.hostSession) restoreHostControls();
+  state.feedTimer = setInterval(() => { if (!$('otherView').hidden && $('pagetitle').textContent === 'Media') loadFeed(); }, 12000);
 }
 
 async function loadCaseOptions() {
   const { data, error } = await sb.from('cases').select('tracking_code,full_name').order('created_at', { ascending: false }).limit(200);
-  const list = $('mediaCaseOptions');
-  if (!list || error) return;
-  list.innerHTML = (data || []).map(row => '<option value="' + escapeHtml(row.tracking_code) + '">' + escapeHtml(row.full_name) + '</option>').join('');
+  if (!error && $('mediaCaseOptions')) $('mediaCaseOptions').innerHTML = (data || []).map(item => '<option value="' + esc(item.tracking_code) + '">' + esc(item.full_name) + '</option>').join('');
 }
-
-async function loadFeed() {
-  if (state.loading || !$('mediaFeed')) return;
-  state.loading = true;
-  const feed = $('mediaFeed');
-  feed.innerHTML = '<div class="media-empty">Loading media…</div>';
-  try {
-    const { data: posts, error } = await sb.from('media_posts').select('*').order('created_at', { ascending: false }).limit(100);
-    if (error) throw error;
-    state.posts = posts || [];
-    if (!state.posts.length) { feed.innerHTML = '<div class="media-empty">No media posts yet.</div>'; return; }
-    const ids = state.posts.map(post => post.id);
-    const { data: comments, error: commentError } = await sb.from('media_comments').select('*').in('post_id', ids).order('created_at', { ascending: true });
-    if (commentError) throw commentError;
-    state.comments = comments || [];
-    const signed = {};
-    for (const post of state.posts) {
-      if (post.media_path) {
-        const { data, error: signedError } = await sb.storage.from(MEDIA_BUCKET).createSignedUrl(post.media_path, 3600);
-        if (!signedError) signed[post.id] = data?.signedUrl || '';
-      }
-    }
-    feed.innerHTML = state.posts.map(post => renderPost(post, signed[post.id] || '')).join('');
-    bindPostActions();
-  } catch (error) {
-    feed.innerHTML = '<div class="media-empty">Media could not be loaded. ' + escapeHtml(error.message || '') + '</div>';
-  } finally { state.loading = false; }
+function clearPreviews() { state.fileUrls.forEach(url => URL.revokeObjectURL(url)); state.fileUrls = []; }
+function previewImages() {
+  const container = $('mediaImagePreviews'); container.replaceChildren(); clearPreviews();
+  [...$('mediaImages').files].forEach(file => { const url = URL.createObjectURL(file); state.fileUrls.push(url); const image = document.createElement('img'); image.src = url; image.alt = file.name; image.title = file.name; container.append(image); });
+  previewVideo();
 }
-
-function renderPost(post, mediaUrl) {
-  const own = post.created_by === state.user?.id;
-  const canDelete = own || isAdmin();
-  const live = post.status === 'live';
-  const failed = post.status === 'recording_failed';
-  let asset = '';
-  if (mediaUrl && post.post_type === 'image') asset = '<img src="' + escapeHtml(mediaUrl) + '" alt="' + escapeHtml(post.title) + '" loading="lazy">';
-  else if (mediaUrl && post.post_type === 'video') asset = '<video controls playsinline preload="metadata" poster="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 width=%27640%27 height=%27360%27%3E%3Crect width=%27100%25%27 height=%27100%25%27 fill=%27%2310261d%27/%3E%3C/svg%3E" src="' + escapeHtml(mediaUrl) + '"></video>';
-  const comments = state.comments.filter(comment => comment.post_id === post.id);
-  const commentHtml = comments.length ? comments.map(comment => '<div class="media-comment"><div class="media-comment-main"><div class="media-comment-meta"><b>' + escapeHtml(comment.officer_name || comment.officer_email) + '</b><time>' + escapeHtml(mediaDate(comment.created_at)) + '</time></div><p>' + escapeHtml(comment.comment_text) + '</p></div>' + ((comment.author_id === state.user?.id || isAdmin()) ? '<button class="media-comment-delete" type="button" data-delete-comment="' + escapeHtml(comment.id) + '" aria-label="Delete comment">Delete</button>' : '') + '</div>').join('') : '<p class="media-intro">No comments yet.</p>';
-  return '<article class="media-post" data-post="' + escapeHtml(post.id) + '">' + asset + '<div class="media-post-body"><div class="media-post-meta"><span class="media-post-kind">' + escapeHtml(post.post_type === 'live' ? 'Live stream' : post.post_type) + (live ? ' <span class="media-live-badge">LIVE</span>' : '') + '</span><time>' + escapeHtml(mediaDate(post.created_at)) + '</time></div><h3>' + escapeHtml(post.title) + '</h3><p>' + escapeHtml(post.caption || '') + '</p><div class="media-post-meta"><span>' + escapeHtml(post.officer_name || post.officer_email) + '</span>' + (failed ? '<span class="media-error">Recording failed</span>' : '') + '</div>' + (post.case_tracking_code ? '<a class="media-case-link" href="#" data-media-case="' + escapeHtml(post.case_tracking_code) + '">Related case: ' + escapeHtml(post.case_tracking_code) + '</a>' : '') + (live ? '<div class="media-post-actions"><button class="btn primary" type="button" data-watch-live="' + escapeHtml(post.id) + '">Watch live</button></div>' : '') + (failed && state.pendingRecording?.postId === post.id ? '<div class="media-post-actions"><button class="btn" type="button" data-retry-recording="' + escapeHtml(post.id) + '">Retry recording upload</button></div>' : '') + (canDelete ? '<div class="media-post-actions"><button class="btn media-post-delete" type="button" data-delete-post="' + escapeHtml(post.id) + '">Delete post</button></div>' : '') + '<section class="media-comments"><h4>Comments (' + comments.length + ')</h4>' + commentHtml + '<form class="media-comment-form" data-comment-form="' + escapeHtml(post.id) + '"><input name="comment" maxlength="2000" required placeholder="Add a comment"><button class="btn" type="submit">Comment</button></form></section></div></article>';
+function previewVideo() {
+  const container = $('mediaVideoPreview'); container.replaceChildren();
+  const file = $('mediaVideo').files?.[0];
+  if (!file) return;
+  const ext = file.name.split('.').pop().toLowerCase();
+  if (!['mp4', 'mov', 'webm'].includes(ext)) { errorText('Unsupported video. Choose MP4, MOV, or WebM.'); $('mediaVideo').value = ''; return; }
+  if (file.size > MAX_FILE) { errorText('Video is too large. Maximum size is 200 MB.'); $('mediaVideo').value = ''; return; }
+  const video = document.createElement('video'); video.src = URL.createObjectURL(file); state.fileUrls.push(video.src); video.controls = true; video.playsInline = true; video.preload = 'metadata'; container.replaceChildren(video);
 }
-
-function bindPostActions() {
-  document.querySelectorAll('[data-watch-live]').forEach(button => button.onclick = () => watchLive(button.dataset.watchLive));
-  document.querySelectorAll('[data-delete-post]').forEach(button => button.onclick = () => deletePost(button.dataset.deletePost));
-  document.querySelectorAll('[data-delete-comment]').forEach(button => button.onclick = () => deleteComment(button.dataset.deleteComment));
-  document.querySelectorAll('[data-comment-form]').forEach(form => form.onsubmit = event => addComment(event, form));
-  document.querySelectorAll('[data-retry-recording]').forEach(button => button.onclick = () => saveRecording(button.dataset.retryRecording, state.pendingRecording?.blob));
-  document.querySelectorAll('[data-media-case]').forEach(link => link.onclick = event => { event.preventDefault(); const code = link.dataset.mediaCase; document.querySelector('[data-page="cases"]')?.click(); setTimeout(() => { const search = $('search'); if (search) { search.value = code; search.dispatchEvent(new Event('input', { bubbles: true })); } }, 50); });
+function setProgress(percent, label) {
+  const wrap = $('mediaUploadProgress'); wrap.hidden = false;
+  wrap.querySelector('progress').value = percent; wrap.querySelector('span').textContent = label || 'Uploading ' + percent + '%';
 }
-
-async function uploadPost(event) {
-  event.preventDefault();
-  const form = event.currentTarget;
-  const button = $('mediaUploadButton');
-  const file = $('mediaFile').files?.[0];
-  const title = $('mediaTitle').value.trim();
-  const caption = $('mediaCaption').value.trim();
-  const caseCode = $('mediaCaseCode').value.trim();
-  showMediaError(''); showMediaSuccess('');
-  if (!file || !title) return showMediaError('Add a title and choose an image or video file.');
-  if (file.size > MEDIA_LIMIT) return showMediaError('This file is too large. Maximum size is 200 MB.');
-  const extension = file.name.split('.').pop().toLowerCase();
-  const mimeMap = { jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif', mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
-  if (!mimeMap[extension]) return showMediaError('Choose a JPG, PNG, WebP, GIF, MP4, MOV, or WebM file.');
-  disable(button, true, 'Uploading…');
-  try {
-    const user = await getOfficer();
-    if (caseCode) {
-      const { data: caseRow, error: caseError } = await sb.from('cases').select('tracking_code').eq('tracking_code', caseCode).maybeSingle();
-      if (caseError) throw caseError;
-      if (!caseRow) throw Error('No case was found with that tracking number.');
-    }
-    const path = user.id + '/' + crypto.randomUUID() + '.' + extension;
-    const { error: uploadError } = await sb.storage.from(MEDIA_BUCKET).upload(path, file, { contentType: mimeMap[extension], upsert: false });
-    if (uploadError) throw uploadError;
-    const post = { created_by: user.id, officer_name: officerName(user), officer_email: user.email || '', post_type: mimeMap[extension].startsWith('image/') ? 'image' : 'video', title, caption, case_tracking_code: caseCode || null, media_path: path, status: 'published' };
-    const { error: insertError } = await sb.from('media_posts').insert(post);
-    if (insertError) { await sb.storage.from(MEDIA_BUCKET).remove([path]); throw insertError; }
-    form.reset(); showMediaSuccess('Media posted.'); await loadFeed();
-  } catch (error) { showMediaError(error.message || 'The media post could not be saved.'); }
-  finally { disable(button, false); }
-}
-
-async function tokenForRoom(roomName, mode) {
+async function uploadFile(path, file, progressOffset, progressSpan) {
+  const ext = file.name.split('.').pop().toLowerCase(); const mime = MIME[ext];
+  if (!mime) throw Error('Unsupported file format: ' + file.name);
+  if (file.size > MAX_FILE) throw Error('File is too large: ' + file.name + '. Maximum size is 200 MB.');
   const { data, error } = await sb.auth.getSession();
-  if (error || !data?.session?.access_token) throw Error('Sign in again to use live streaming.');
-  const response = await fetch('/api/livekit/token', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ roomName, mode }) });
-  const payload = await response.json().catch(() => ({}));
-  if (!response.ok) throw Error(payload.error || 'LiveKit could not create a room token.');
-  return payload;
+  if (error || !data.session?.access_token) throw Error('Sign in again before uploading media.');
+  const url = sb.supabaseUrl.replace(/\/$/, '') + '/storage/v1/object/' + BUCKET + '/' + path.split('/').map(encodeURIComponent).join('/');
+  await new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest(); xhr.open('POST', url, true);
+    xhr.setRequestHeader('apikey', sb.supabaseKey); xhr.setRequestHeader('Authorization', 'Bearer ' + data.session.access_token);
+    xhr.setRequestHeader('Content-Type', mime); xhr.setRequestHeader('x-upsert', 'false');
+    xhr.upload.onprogress = event => { if (event.lengthComputable) { const filePct = event.loaded / event.total; const percent = Math.min(99, Math.round((progressOffset + filePct) * progressSpan)); setProgress(percent, 'Uploading ' + percent + '%'); } };
+    xhr.onerror = () => reject(Error('Upload failed. Check your connection and try again.'));
+    xhr.onload = () => { if (xhr.status >= 200 && xhr.status < 300) resolve(); else { let message = 'Upload failed.'; try { const body = JSON.parse(xhr.responseText); message = body.message || body.error || message; } catch {} reject(Error(message)); } };
+    xhr.send(file);
+  });
 }
 
-async function startLive() {
-  const button = $('mediaStartLive');
-  const title = $('mediaLiveTitle').value.trim();
-  showMediaError(''); showMediaSuccess('');
-  if (!title) { showMediaError('Enter a title before starting the live stream.'); $('mediaLiveTitle').focus(); return; }
-  disable(button, true, 'Connecting…');
-  let room;
+async function createPost(event) {
+  event.preventDefault(); errorText(''); successText('');
+  const button = $('mediaUploadButton'); const images = [...$('mediaImages').files]; const video = $('mediaVideo').files?.[0] || null;
+  const caption = $('mediaCaption').value.trim(); const caseCode = $('mediaCaseCode').value.trim();
+  if (!caption && !images.length && !video) return errorText('Write a caption or choose at least one image or video.');
+  for (const file of [...images, ...(video ? [video] : [])]) { if (!MIME[file.name.split('.').pop().toLowerCase()]) return errorText('Unsupported file: ' + file.name); if (file.size > MAX_FILE) return errorText(file.name + ' is larger than the 200 MB limit.'); }
+  setBusy(button, true, 'Uploading…'); const uploaded = [];
   try {
-    const user = await getOfficer();
+    const officer = await currentOfficer();
+    if (caseCode) { const { data, error } = await sb.from('cases').select('tracking_code').eq('tracking_code', caseCode).maybeSingle(); if (error) throw error; if (!data) throw Error('No case was found with that tracking number.'); }
+    const files = [...images, ...(video ? [video] : [])];
+    const imagePaths = []; let videoPath = null;
+    for (let index = 0; index < files.length; index++) {
+      const file = files[index]; const ext = file.name.split('.').pop().toLowerCase(); const path = officer.id + '/' + crypto.randomUUID() + '.' + ext;
+      await uploadFile(path, file, index, 100 / files.length); uploaded.push(path);
+      if (file === video) videoPath = path; else imagePaths.push(path);
+      setProgress(Math.round((index + 1) / files.length * 100), 'Uploaded ' + (index + 1) + ' of ' + files.length + ' file(s)');
+    }
+    const { error } = await sb.from('officer_posts').insert({ officer_id: officer.id, officer_name: nameOf(officer), officer_email: officer.email || '', caption, image_paths: imagePaths, video_path: videoPath, post_type: 'post', case_tracking_code: caseCode || null });
+    if (error) throw error;
+    $('mediaUploadForm').reset(); $('mediaImagePreviews').replaceChildren(); $('mediaVideoPreview').replaceChildren(); clearPreviews(); $('mediaUploadProgress').hidden = true;
+    successText('Post shared with officers.'); await loadFeed();
+  } catch (error) {
+    if (uploaded.length) await sb.storage.from(BUCKET).remove(uploaded);
+    errorText(error.message || 'Post could not be created.');
+  } finally { setBusy(button, false); }
+}
+
+async function liveToken(sessionId, mode) {
+  const { data, error } = await sb.auth.getSession();
+  if (error || !data.session?.access_token) throw Error('Sign in again to use live video.');
+  const response = await fetch('/api/livekit/token', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ sessionId, mode }) });
+  const result = await response.json().catch(() => ({}));
+  if (!response.ok) throw Error(result.error || 'LiveKit could not create a session token.');
+  return result;
+}
+async function startLive() {
+  const button = $('mediaStartLive'); const title = $('mediaLiveTitle').value.trim(); errorText(''); successText('');
+  if (!title) { errorText('Enter a title before going live.'); $('mediaLiveTitle').focus(); return; }
+  setBusy(button, true, 'Starting…'); let room; let postId;
+  try {
+    const officer = await currentOfficer();
+    const { data: post, error: postError } = await sb.from('officer_posts').insert({ officer_id: officer.id, officer_name: nameOf(officer), officer_email: officer.email || '', caption: title, post_type: 'live' }).select('*').single();
+    if (postError) throw postError;
+    postId = post.id;
+    const roomName = 'sha-officer-' + crypto.randomUUID();
+    const { data: session, error: sessionError } = await sb.from('officer_live_sessions').insert({ post_id: post.id, room_name: roomName, title, host_id: officer.id, host_name: nameOf(officer), host_email: officer.email || '', status: 'live' }).select('*').single();
+    if (sessionError) throw sessionError;
+    const credentials = await liveToken(session.id, 'host');
     room = new Room({ adaptiveStream: true, dynacast: true });
-    const roomName = 'sha-media-' + crypto.randomUUID();
-    const credentials = await tokenForRoom(roomName, 'host');
     await room.connect(credentials.url, credentials.token);
     await room.localParticipant.setCameraEnabled(true);
     await room.localParticipant.setMicrophoneEnabled(true);
-    const { data: post, error } = await sb.from('media_posts').insert({ created_by: user.id, officer_name: officerName(user), officer_email: user.email || '', post_type: 'live', title, caption: '', case_tracking_code: null, livekit_room_name: roomName, status: 'live' }).select('*').single();
-    if (error) throw error;
-    state.room = room;
-    state.hostPost = post;
-    state.localTracks = [room.localParticipant.getTrackPublication(Track.Source.Camera)?.track, room.localParticipant.getTrackPublication(Track.Source.Microphone)?.track].filter(Boolean);
-    const hostStage = $('mediaHostStage'); hostStage.hidden = false; hostStage.replaceChildren();
-    const camera = room.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
-    if (camera) { const video = camera.attach(); video.autoplay = true; video.muted = true; video.playsInline = true; hostStage.append(video); }
-    $('mediaLiveStatus').hidden = false; $('mediaLiveLabel').textContent = title; $('mediaStartLive').hidden = true;
-    beginLocalRecording();
-    await loadFeed();
+    state.room = room; state.hostSession = session;
+    restoreHostControls(); await loadFeed();
   } catch (error) {
     if (room) room.disconnect();
-    showMediaError(error.name === 'NotAllowedError' || /permission|denied/i.test(error.message || '') ? 'Camera or microphone permission was denied. Allow access in your browser settings, then try again.' : (error.message || 'Live streaming could not start.'));
-  } finally { disable(button, false); }
+    if (state.hostSession) { await sb.from('officer_live_sessions').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', state.hostSession.id); state.hostSession = null; }
+    if (postId && !state.hostSession) await sb.from('officer_posts').delete().eq('id', postId);
+    const denied = error.name === 'NotAllowedError' || /permission|denied/i.test(error.message || '');
+    errorText(denied ? 'Camera or microphone access was denied. Allow camera and microphone in your browser settings, then try again.' : (error.message || 'Live video could not start.'));
+  } finally { setBusy(button, false); }
 }
-
-function beginLocalRecording() {
-  state.recordingParts = [];
-  state.recorder = null;
-  try {
-    const tracks = state.localTracks.map(track => track.mediaStreamTrack).filter(track => track?.readyState === 'live');
-    if (!tracks.some(track => track.kind === 'video')) throw Error('Camera recording track is unavailable.');
-    const stream = new MediaStream(tracks);
-    const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4'].find(type => MediaRecorder.isTypeSupported(type));
-    if (!mimeType) throw Error('This browser does not support recording the live stream.');
-    const recorder = new MediaRecorder(stream, { mimeType });
-    recorder.ondataavailable = event => { if (event.data?.size) state.recordingParts.push(event.data); };
-    recorder.start(1000);
-    state.recorder = recorder;
-  } catch (error) {
-    showMediaError('The live stream is on, but recording could not start: ' + (error.message || 'recording is unavailable') + '. The live post will remain in the feed.');
-  }
+function restoreHostControls() {
+  $('mediaLiveStatus').hidden = false; $('mediaLiveLabel').textContent = state.hostSession.title;
+  $('mediaStartLive').hidden = true; $('mediaHostStage').hidden = false; $('mediaHostStage').replaceChildren();
+  const track = state.room?.localParticipant.getTrackPublication(Track.Source.Camera)?.track;
+  if (track) { const video = track.attach(); video.autoplay = true; video.muted = true; video.playsInline = true; $('mediaHostStage').append(video); }
 }
-
 async function endLive() {
-  const button = $('mediaEndLive');
-  disable(button, true, 'Saving recording…');
-  const recorder = state.recorder;
-  let blob = null;
+  if (!state.hostSession || !state.room) return;
+  const button = $('mediaEndLive'); setBusy(button, true, 'Ending…');
   try {
-    if (recorder && recorder.state !== 'inactive') {
-      await new Promise(resolve => { recorder.addEventListener('stop', resolve, { once: true }); recorder.stop(); });
-      const mimeType = recorder.mimeType || 'video/webm';
-      blob = new Blob(state.recordingParts, { type: mimeType });
-    }
-    state.room?.disconnect();
-    state.room = null;
-    $('mediaHostStage').replaceChildren(); $('mediaHostStage').hidden = true;
-    $('mediaLiveStatus').hidden = true; $('mediaStartLive').hidden = false;
-    if (!state.hostPost) return;
-    if (!blob?.size) {
-      const { error } = await sb.from('media_posts').update({ status: 'recording_failed', updated_at: new Date().toISOString() }).eq('id', state.hostPost.id);
-      if (error) throw error;
-      state.pendingRecording = null;
-      showMediaError('The stream ended, but no recording was available. The live post is saved in the Media feed.');
-      state.hostPost = null; await loadFeed(); return;
-    }
-    state.pendingRecording = { postId: state.hostPost.id, blob };
-    await saveRecording(state.hostPost.id, blob);
-  } catch (error) {
-    if (state.hostPost) {
-      await sb.from('media_posts').update({ status: 'recording_failed', updated_at: new Date().toISOString() }).eq('id', state.hostPost.id);
-      showMediaError('Recording upload failed. The live post is saved; use Retry recording upload in the feed. ' + (error.message || ''));
-      await loadFeed();
-    } else showMediaError(error.message || 'The live stream could not be ended cleanly.');
-  } finally {
-    state.recorder = null; state.recordingParts = []; state.localTracks = []; disable(button, false);
-  }
+    const { error } = await sb.from('officer_live_sessions').update({ status: 'ended', ended_at: new Date().toISOString() }).eq('id', state.hostSession.id);
+    if (error) throw error;
+    state.room.disconnect(); state.room = null; state.hostSession = null;
+    $('mediaHostStage').replaceChildren(); $('mediaHostStage').hidden = true; $('mediaLiveStatus').hidden = true; $('mediaStartLive').hidden = false;
+    successText('Live session ended.'); await loadFeed();
+  } catch (error) { errorText(error.message || 'The live session could not be marked ended.'); }
+  finally { setBusy(button, false); }
 }
 
-async function saveRecording(postId, blob) {
-  if (!blob?.size) { showMediaError('The recording is no longer available in this browser session.'); return; }
-  showMediaError('');
-  const extension = blob.type.includes('mp4') ? 'mp4' : 'webm';
-  const mime = extension === 'mp4' ? 'video/mp4' : 'video/webm';
-  const path = state.user.id + '/' + crypto.randomUUID() + '.' + extension;
+async function loadFeed() {
+  if (!$('mediaFeed')) return;
   try {
-    const { error: uploadError } = await sb.storage.from(MEDIA_BUCKET).upload(path, blob, { contentType: mime, upsert: false });
-    if (uploadError) throw uploadError;
-    const { error: updateError } = await sb.from('media_posts').update({ post_type: 'video', media_path: path, status: 'recorded', updated_at: new Date().toISOString() }).eq('id', postId);
-    if (updateError) { await sb.storage.from(MEDIA_BUCKET).remove([path]); throw updateError; }
-    state.pendingRecording = null; state.hostPost = null;
-    showMediaSuccess('Live recording saved to the Media feed.');
-    await loadFeed();
-  } catch (error) {
-    state.pendingRecording = { postId, blob };
-    await sb.from('media_posts').update({ status: 'recording_failed', updated_at: new Date().toISOString() }).eq('id', postId);
-    showMediaError('Recording upload failed. The live post is saved; retry the recording from the feed. ' + (error.message || ''));
-    await loadFeed();
-  }
+    const [{ data: posts, error: postsError }, { data: sessions, error: sessionsError }] = await Promise.all([
+      sb.from('officer_posts').select('*').order('created_at', { ascending: false }).limit(100),
+      sb.from('officer_live_sessions').select('*').order('started_at', { ascending: false }).limit(100),
+    ]);
+    if (postsError) throw postsError; if (sessionsError) throw sessionsError;
+    const allPosts = posts || []; const liveSessions = sessions || []; const postIds = allPosts.map(post => post.id);
+    let comments = [];
+    if (postIds.length) { const { data, error } = await sb.from('officer_post_comments').select('*').in('post_id', postIds).order('created_at', { ascending: true }); if (error) throw error; comments = data || []; }
+    state.posts = allPosts; state.comments = comments;
+    const signed = new Map();
+    for (const post of allPosts) {
+      for (const path of [...(post.image_paths || []), ...(post.video_path ? [post.video_path] : [])]) {
+        const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(path, 3600);
+        if (!error && data?.signedUrl) signed.set(path, data.signedUrl);
+      }
+    }
+    $('mediaFeed').innerHTML = allPosts.map(post => renderPost(post, liveSessions.find(session => session.post_id === post.id), signed)).join('') || '<div class="media-empty">No media posts or live sessions yet.</div>';
+    bindFeed();
+  } catch (error) { $('mediaFeed').innerHTML = '<div class="media-empty">Media feed could not load. ' + esc(error.message || '') + '</div>'; }
 }
-
-async function watchLive(postId) {
-  const post = state.posts.find(item => item.id === postId);
-  if (!post || post.status !== 'live') return;
-  showMediaError('');
+function renderPost(post, session, signed) {
+  const isOwn = post.officer_id === state.user?.id; const comments = state.comments.filter(item => item.post_id === post.id);
+  const images = (post.image_paths || []).map(path => signed.get(path) ? '<img src="' + esc(signed.get(path)) + '" alt="Media image" loading="lazy">' : '').join('');
+  const video = post.video_path && signed.get(post.video_path) ? '<video controls playsinline preload="metadata" src="' + esc(signed.get(post.video_path)) + '"></video>' : '';
+  const live = session?.status === 'live';
+  const commentRows = comments.map(comment => '<div class="media-comment"><div class="media-comment-main"><div class="media-comment-meta"><b>' + esc(comment.officer_name || comment.officer_email) + '</b><time>' + esc(dateOf(comment.created_at)) + '</time></div><p>' + esc(comment.comment_text) + '</p></div>' + (comment.officer_id === state.user?.id ? '<button class="media-comment-delete" type="button" data-comment-delete="' + esc(comment.id) + '">Delete</button>' : '') + '</div>').join('');
+  return '<article class="media-post" data-post="' + esc(post.id) + '"><div class="media-post-assets">' + images + video + '</div><div class="media-post-body"><div class="media-post-meta"><span class="media-post-kind">' + (live ? '<span class="media-live-badge">LIVE</span>' : post.post_type === 'live' ? 'Live session' : 'Officer post') + '</span><time>' + esc(dateOf(post.created_at)) + '</time></div><p class="media-caption">' + esc(post.caption) + '</p><div class="media-post-meta"><span>' + esc(post.officer_name || post.officer_email) + '</span>' + (post.case_tracking_code ? '<span>Case ' + esc(post.case_tracking_code) + '</span>' : '') + '</div>' + (live ? '<div class="media-post-actions"><button class="btn primary" type="button" data-watch="' + esc(session.id) + '">Join live</button></div>' : session?.status === 'ended' ? '<div class="media-ended-label">LIVE ENDED · ' + esc(dateOf(session.ended_at)) + '</div>' : '') + (isOwn ? '<div class="media-post-actions"><button class="btn media-post-delete" type="button" data-post-delete="' + esc(post.id) + '">Delete post</button></div>' : '') + '<section class="media-comments"><h4>Comments (' + comments.length + ')</h4>' + (commentRows || '<p class="media-intro">No comments yet.</p>') + '<form class="media-comment-form" data-comment-form="' + esc(post.id) + '"><input name="comment" maxlength="2000" required placeholder="Add a comment"><button class="btn" type="submit">Comment</button></form></section></div></article>';
+}
+function bindFeed() {
+  document.querySelectorAll('[data-watch]').forEach(button => button.onclick = () => watchLive(button.dataset.watch));
+  document.querySelectorAll('[data-post-delete]').forEach(button => button.onclick = () => deletePost(button.dataset.postDelete));
+  document.querySelectorAll('[data-comment-delete]').forEach(button => button.onclick = () => deleteComment(button.dataset.commentDelete));
+  document.querySelectorAll('[data-comment-form]').forEach(form => form.onsubmit = event => addComment(event, form));
+}
+async function watchLive(sessionId) {
   try {
     await stopWatching();
-    const token = await tokenForRoom(post.livekit_room_name, 'viewer');
+    const { data: session, error } = await sb.from('officer_live_sessions').select('*').eq('id', sessionId).eq('status', 'live').maybeSingle();
+    if (error) throw error; if (!session) throw Error('This live session has ended. Refresh the Media feed.');
+    await stopWatching(); const credentials = await liveToken(session.id, 'viewer');
     const room = new Room({ adaptiveStream: true, dynacast: true });
-    $('mediaWatchPanel').hidden = false; $('mediaWatchTitle').textContent = post.title; $('mediaWatchStage').innerHTML = '<span>Connecting to live stream…</span>';
+    $('mediaWatchPanel').hidden = false; $('mediaWatchTitle').textContent = session.title; $('mediaWatchStage').innerHTML = '<span>Connecting…</span>';
     room.on(RoomEvent.TrackSubscribed, track => {
-      const element = track.attach();
-      if (track.kind === 'video') { element.controls = true; element.autoplay = true; element.playsInline = true; $('mediaWatchStage').replaceChildren(element); }
-      else { element.autoplay = true; element.style.display = 'none'; $('mediaWatchStage').append(element); }
+      const element = track.attach(); element.autoplay = true; element.playsInline = true;
+      if (track.kind === 'video') { element.controls = true; $('mediaWatchStage').replaceChildren(element); }
+      else { element.style.display = 'none'; $('mediaWatchStage').append(element); }
     });
-    room.on(RoomEvent.ParticipantDisconnected, () => { if (room.remoteParticipants.size === 0) $('mediaWatchStage').innerHTML = '<span>The live stream has ended.</span>'; });
-    await room.connect(token.url, token.token);
-    state.watchingRoom = room; state.watching = postId;
-  } catch (error) {
-    showMediaError(error.name === 'NotAllowedError' ? 'Browser playback permission was denied. Allow media playback and try again.' : (error.message || 'The live stream could not be opened.'));
-  }
+    await room.connect(credentials.url, credentials.token); state.watchRoom = room;
+  } catch (error) { errorText(error.name === 'NotAllowedError' ? 'Camera or microphone permission was denied.' : error.message || 'Live video could not be opened.'); }
 }
-
-async function stopWatching() {
-  if (state.watchingRoom) state.watchingRoom.disconnect();
-  state.watchingRoom = null; state.watching = null;
-  const panel = $('mediaWatchPanel'); if (panel) panel.hidden = true;
-  const stage = $('mediaWatchStage'); if (stage) stage.replaceChildren();
-}
-
+async function stopWatching() { state.watchRoom?.disconnect(); state.watchRoom = null; if ($('mediaWatchPanel')) $('mediaWatchPanel').hidden = true; if ($('mediaWatchStage')) $('mediaWatchStage').replaceChildren(); }
 async function addComment(event, form) {
-  event.preventDefault();
-  const postId = form.dataset.commentForm;
-  const text = String(new FormData(form).get('comment') || '').trim();
-  if (!text) return;
-  try {
-    const user = await getOfficer();
-    const { error } = await sb.from('media_comments').insert({ post_id: postId, author_id: user.id, officer_name: officerName(user), officer_email: user.email || '', comment_text: text });
-    if (error) throw error;
-    await loadFeed();
-  } catch (error) { showMediaError(error.message || 'Comment could not be added.'); }
+  event.preventDefault(); errorText(''); const text = String(new FormData(form).get('comment') || '').trim(); if (!text) return;
+  try { const officer = await currentOfficer(); const { error } = await sb.from('officer_post_comments').insert({ post_id: form.dataset.commentForm, officer_id: officer.id, officer_name: nameOf(officer), officer_email: officer.email || '', comment_text: text }); if (error) throw error; await loadFeed(); }
+  catch (error) { errorText(error.message || 'Comment could not be added.'); }
+}
+async function deleteComment(id) { const { error } = await sb.from('officer_post_comments').delete().eq('id', id); if (error) errorText(error.message || 'Comment could not be deleted.'); else await loadFeed(); }
+async function deletePost(id) {
+  const post = state.posts.find(item => item.id === id); if (!post || post.officer_id !== state.user?.id) return;
+  const paths = [...(post.image_paths || []), ...(post.video_path ? [post.video_path] : [])];
+  if (paths.length) { const { error } = await sb.storage.from(BUCKET).remove(paths); if (error) return errorText(error.message || 'Media files could not be deleted.'); }
+  const { error } = await sb.from('officer_posts').delete().eq('id', id); if (error) errorText(error.message || 'Post could not be deleted.'); else await loadFeed();
 }
 
-async function deleteComment(commentId) {
-  const { error } = await sb.from('media_comments').delete().eq('id', commentId);
-  if (error) showMediaError(error.message || 'Comment could not be deleted.'); else await loadFeed();
-}
-
-async function deletePost(postId) {
-  const post = state.posts.find(item => item.id === postId);
-  if (!post) return;
-  showMediaError('');
-  if (post.media_path) {
-    const { error: storageError } = await sb.storage.from(MEDIA_BUCKET).remove([post.media_path]);
-    if (storageError) return showMediaError(storageError.message || 'The media file could not be deleted.');
-  }
-  const { error } = await sb.from('media_posts').delete().eq('id', postId);
-  if (error) showMediaError(error.message || 'The post could not be deleted.'); else await loadFeed();
-}
-
-document.querySelectorAll('[data-page]').forEach(button => {
-  if (button.dataset.page !== 'media') button.addEventListener('click', () => {
-    if (state.polling) { clearInterval(state.polling); state.polling = null; }
-    if ($('otherText')) { $('otherText').textContent = 'Demonstration casework summaries.'; $('otherText').hidden = false; }
-    stopWatching();
-  });
-});
-window.addEventListener('beforeunload', event => {
-  if (state.room) { event.preventDefault(); event.returnValue = ''; }
-});
+document.querySelectorAll('[data-page]').forEach(button => { if (button.dataset.page !== 'media') button.addEventListener('click', () => { if (state.feedTimer) { clearInterval(state.feedTimer); state.feedTimer = null; } stopWatching(); }); });
+window.addEventListener('beforeunload', event => { if (state.room) { event.preventDefault(); event.returnValue = ''; } });
