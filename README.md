@@ -50,3 +50,5 @@ Demo system - official approval is done by authorized SHA/government officers. T
 ## Case notes and status history
 
 Apply supabase/migrations/20261227000100_create_case_notes.sql to the Supabase project (for example, in the SQL Editor) before using officer notes. It creates the append-only public.case_notes table linked to public.cases.id, enables authenticated read/insert access, and records status changes with a database trigger. No update or delete policy is provided.
+
+Apply supabase/migrations/20261228000100_create_case_videos_bucket.sql in the Supabase SQL Editor to enable case videos. It creates the private case-videos Storage bucket with a 100 MB limit for MP4, MOV, and WebM. Anonymous users can upload only; authenticated officers can read, add, replace, and remove case videos. Videos are not shown on public tracking pages.
