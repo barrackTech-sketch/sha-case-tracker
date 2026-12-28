@@ -121,15 +121,18 @@ async function createPost(event) {
 async function liveToken(sessionId, mode) {
   const { data, error } = await sb.auth.getSession();
   if (error || !data.session?.access_token) throw Error('Sign in again to use live video.');
+  // Keep the request path identical to the Express route. Resolve the URL only
+  // for diagnostics so a 404 message shows which deployed origin was contacted.
   const endpoint = '/api/livekit/token';
+  const requestedUrl = new URL(endpoint, window.location.origin).href;
   let response;
   try {
     response = await fetch(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + data.session.access_token }, body: JSON.stringify({ sessionId, mode }) });
   } catch (requestError) {
-    throw Error('Token request to ' + endpoint + ' failed: ' + (requestError.message || 'network error'));
+    throw Error('Token request to ' + requestedUrl + ' failed: ' + (requestError.message || 'network error'));
   }
   const result = await response.json().catch(() => ({}));
-  if (!response.ok) throw Error(result.error || 'Token endpoint returned HTTP ' + response.status + '.');
+  if (!response.ok) throw Error((result.error || 'Token endpoint returned HTTP ' + response.status + '.') + ' Requested URL: ' + requestedUrl);
   return result;
 }
 async function startLive() {
