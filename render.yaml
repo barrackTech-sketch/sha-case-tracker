@@ -4,7 +4,7 @@ services:
     runtime: node
     plan: free
     buildCommand: pnpm install --frozen-lockfile && pnpm run build
-    startCommand: pnpm start
+    startCommand: node server.js
     healthCheckPath: /health
     envVars:
       - key: SUPABASE_URL
