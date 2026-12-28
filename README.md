@@ -37,9 +37,9 @@ npm run build
 
 The static output is written to `dist/`.
 
-## Render static deployment
+## Render deployment
 
-Create a **Static Site** from this repository. Use `npm install` as the build command's install step (or Render's default npm install), `npm run build` as the build command, and `dist` as the publish directory. Add `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` in Render's environment settings. Vite embeds these public values at build time, so trigger a new deploy after changing them.
+The app now needs a Node **Web Service** so `/api/livekit/token` can mint short-lived LiveKit room tokens without exposing the LiveKit secret in the browser. Use the included `render.yaml` blueprint, or configure `pnpm install --frozen-lockfile && pnpm run build` as the build command and `pnpm start` as the start command. Set the environment variables listed in the Media section below. Keep the LiveKit secret server-side; do not name it with a `VITE_` prefix.
 
 ## Demo notice
 
