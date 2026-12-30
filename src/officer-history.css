@@ -1,0 +1,3 @@
+.officer-page-back{display:inline-flex;align-items:center;gap:6px;margin:0 0 8px;padding:7px 12px;border:1px solid #bcdac6;border-radius:9px;background:#eaf5ed;color:#07583e;font:700 13px system-ui;cursor:pointer}
+.officer-page-back[hidden]{display:none!important}
+@media(prefers-color-scheme:dark){.officer-page-back{background:#284b39;color:#e7f5ed;border-color:#486554}}

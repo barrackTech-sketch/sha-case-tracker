@@ -188,7 +188,7 @@ if (nav) {
 const sidebarNav = document.querySelector('#sidebar .nav');
 if (sidebarNav) {
   const link = node('a', 'reels-sidebar-link', 'Videos'); link.href = '#videos';
-  link.onclick = () => document.getElementById('sidebar')?.classList.remove('open'); sidebarNav.append(link);
+  link.onclick = event => { event.preventDefault(); document.getElementById('sidebar')?.classList.remove('open'); openFeed(); }; sidebarNav.append(link);
 }
 window.addEventListener('hashchange', syncHash);
 window.addEventListener('storage', event => { if (event.key === storageKey) { state = readState(); if (dialog?.open) renderFeed(); } });
