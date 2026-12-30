@@ -1,13 +1,44 @@
 {
   "redirects": [
-    { "source": "/track", "destination": "/", "permanent": false },
-    { "source": "/track/:path*", "destination": "/", "permanent": false },
-    { "source": "/track-case", "destination": "/", "permanent": false },
-    { "source": "/track-a-case", "destination": "/", "permanent": false },
-    { "source": "/tracking", "destination": "/", "permanent": false },
-    { "source": "/case-tracking", "destination": "/", "permanent": false }
+    {
+      "source": "/track",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/track/:path*",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/track-case",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/track-a-case",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/tracking",
+      "destination": "/",
+      "permanent": false
+    },
+    {
+      "source": "/case-tracking",
+      "destination": "/",
+      "permanent": false
+    }
   ],
   "rewrites": [
-    { "source": "/officer", "destination": "/index.html" }
+    {
+      "source": "/officer",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/officer-access",
+      "destination": "/index.html"
+    }
   ]
 }

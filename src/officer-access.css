@@ -1,0 +1,14 @@
+.officer-access-page #loginGate,.officer-access-page #appLayout,.officer-access-page .app-footer,.officer-access-page .afya-image-carousel{display:none!important}
+.officer-access-page body{min-height:100vh;display:grid;place-items:center;padding:20px;background:#edf5ef;color:#20382a}
+.access-card{width:min(560px,100%);background:#fff;border:1px solid #dce9df;border-radius:18px;box-shadow:0 14px 42px #173b2918;padding:clamp(20px,5vw,36px)}
+.access-label{color:#087b51;font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase}
+.access-card h1{font-size:30px;margin:6px 0;color:#123e2c}
+.access-card p{line-height:1.5;color:#405548}
+.access-card form{display:grid;gap:16px;margin-top:20px}
+.access-card fieldset{border:1px solid #dce9df;border-radius:12px;padding:12px 14px;margin:0;min-width:0}
+.access-card legend{font-weight:800;padding:0 4px}
+.access-choice{display:flex;align-items:center;gap:10px;padding:9px 0;cursor:pointer}
+.access-choice input{accent-color:#087b51;width:18px;height:18px;flex:none}
+.access-card button{background:#087b51;color:#fff;border:0;border-radius:10px;padding:13px;font-size:15px;font-weight:700}
+.access-card .access-error{color:#a52c26;margin:0}.access-error:empty{display:none}
+
