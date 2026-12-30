@@ -1,6 +1,7 @@
 import './public-language.css';
 
 const sw = {
+  'Meet the Afyalink Team':'Kutana na Timu ya Afyalink','On Duty Now':'Yupo Kazini Sasa','Off Duty':'Hayuko Kazini','Our Team':'Timu Yetu',
   'Work With Us':'Fanya Kazi Nasi','Join the Afyalink Team':'Jiunge na Timu ya Afyalink',
   'Apply Now':'Tuma Maombi','Track My Application':'Fuatilia Maombi Yangu','Apply for this Position':'Tuma Maombi ya Nafasi Hii',
   'Book an Appointment':'Weka Miadi','Preferred Date':'Tarehe Unayopendelea','Preferred Time':'Muda Unaopendelea',
@@ -71,7 +72,7 @@ const sw = {
   'Chat on':'Sogea na','Close':'Funga','Tap Share, then Add to Home Screen.':'Gusa Shiriki, kisha Ongeza kwenye Skrini ya Nyumbani.',
 };
 const original = new WeakMap();
-const skipped = '.cn-notice,.story-card,.public-video-card h2,.public-video-card p,.about-who p,.about-who strong,.about-block p,.about-more p,.about-more li,.about-station-details p,.about-station-phones,.about-stat-grid,.about-contact-strip a,.about-contact-strip strong,.about-org-name,.gallery-caption,script,style';
+const skipped = '.cn-notice,.story-card,.public-video-card h2,.public-video-card p,.about-who p,.about-who strong,.about-block p,.about-more p,.about-more li,.about-station-details p,.about-station-phones,.about-stat-grid,.about-contact-strip a,.about-contact-strip strong,.about-org-name,.gallery-caption,.team-card .op-card-heading,.team-card .op-team-content,script,style';
 const root = document.getElementById('loginGate');
 let lang = 'en'; try { lang = localStorage.getItem('afyalink-language') === 'sw' ? 'sw' : 'en'; } catch {}
 function translated(base) {

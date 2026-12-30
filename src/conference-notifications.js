@@ -131,7 +131,7 @@ function renderConference(container) {
 async function officerIdentity() {
   const sb = await client(); const { data, error } = await sb.auth.getUser();
   if (error || !data?.user) throw Error('Sign in again to manage notifications.');
-  const { data: profile, error: profileError } = await sb.from('officer_profiles').select('full_name').eq('id', data.user.id).maybeSingle();
+  const { data: profile, error: profileError } = await sb.from('officer_profiles').select('full_name').eq('user_id', data.user.id).maybeSingle();
   if (profileError) throw profileError;
   return { sb, user: data.user, name: profile?.full_name?.trim() || data.user.email || 'Officer' };
 }

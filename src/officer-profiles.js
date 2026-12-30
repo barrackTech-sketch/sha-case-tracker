@@ -1,156 +1,281 @@
 import './officer-profiles.css';
 
 const $ = id => document.getElementById(id);
-const intervalMs = 30000;
-const onlineWindowMs = 120000;
-const fields = [['full_name', 'Full name'], ['phone', 'Phone'], ['station', 'Station'], ['county', 'County'], ['role_title', 'Role / title'], ['bio', 'Bio']];
-const columns = 'id,full_name,phone,station,county,role_title,bio,avatar_url,last_seen_at,updated_at';
-let presenceTimer, directoryTimer, layoutObserver, presenceUser, pending = false, lastPresenceError = '';
-
-function element(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text != null) node.textContent = text;
-  return node;
+const titles = ['Registration Officer','Customer Care Officer','Data Entry Officer','Field Mobilizer','ICT Support Officer','Team Leader','Volunteer'];
+const languages = ['English','Kiswahili','Dholuo','Other'];
+const shifts = ['Day','Night','Rotating','24/7 On Call'];
+const columns = 'id,user_id,full_name,job_title,station,phone,whatsapp,photo_url,bio,skills,languages,shift,is_on_duty,approved,is_admin,created_at,updated_at';
+const publicColumns = 'full_name,job_title,station,phone,whatsapp,photo_url,bio,languages,is_on_duty';
+let currentUser = null, admin = false, layoutObserver, presenceTimer, lastSeenAvailable = false;
+function el(tag, cls = '', text = '') {
+  const n = document.createElement(tag); if (cls) n.className = cls; if (text !== '') n.textContent = text; return n;
 }
-function stopDirectory() { clearInterval(directoryTimer); directoryTimer = null; }
-function stopPresence() {
-  clearInterval(presenceTimer); presenceTimer = null; presenceUser = null; stopDirectory();
-}
-export function startPresence(user) {
-  stopPresence(); presenceUser = user.id;
-  const layout = $('appLayout');
-  if (!layout) return;
-  if (!layoutObserver) {
-    layoutObserver = new MutationObserver(() => { if (layout.hidden) stopPresence(); });
-    layoutObserver.observe(layout, { attributes: true, attributeFilter: ['hidden'] });
-  }
-  async function heartbeat() {
-    if (!presenceUser || presenceUser !== user.id || layout.hidden || pending) return;
-    pending = true;
-    try {
-      const { error } = await window.sb.from('officer_profiles').upsert({ id: user.id, last_seen_at: new Date().toISOString() }, { onConflict: 'id', defaultToNull: false });
-      const message = error?.message || '';
-      if (message && message !== lastPresenceError) console.warn('Officer presence:', message);
-      lastPresenceError = message;
-    } catch (error) { console.warn('Officer presence could not be updated:', error.message); }
-    finally { pending = false; }
-  }
-  heartbeat(); presenceTimer = setInterval(heartbeat, intervalMs);
+async function client() {
+  for (let i = 0; i < 200 && !window.sb; i++) await new Promise(resolve => setTimeout(resolve,50));
+  if (!window.sb) throw Error('Profile service unavailable. Please reload.'); return window.sb;
 }
 function isPage(title) { return !$('appLayout')?.hidden && $('pagetitle')?.textContent === title; }
+function message(node, text, error = false) { node.textContent = text; node.classList.toggle('op-error',error); }
+function btn(text, cls = 'btn') { const n = el('button',cls,text); n.type = 'button'; return n; }
+function field(label, input) { const n = el('label','op-field'); n.append(el('span','',label),input); return n; }
+function input(type = 'text') { const n = el('input'); n.type = type; return n; }
+function select(values, placeholder) {
+  const n = el('select'); if (placeholder) { const o = el('option','',placeholder); o.value = ''; n.append(o); }
+  values.forEach(value => { const o = el('option','',value); o.value = value; n.append(o); }); return n;
+}
+function languageList(value) {
+  return Array.isArray(value) ? value : String(value || '').split(',').map(v => v.trim()).filter(Boolean);
+}
+function phone254(value) {
+  let n = String(value || '').replace(/\D/g,'');
+  if (n.startsWith('0')) n = '254' + n.slice(1);
+  if (/^[17]\d{8}$/.test(n)) n = '254' + n;
+  return /^254[17]\d{8}$/.test(n) ? n : '';
+}
 function avatar(profile) {
-  const wrap = element('div', 'op-avatar');
-  const initials = (profile.full_name || 'Officer').trim().split(/\s+/).slice(0, 2).map(part => part[0]).join('').toUpperCase();
-  wrap.append(element('span', '', initials));
-  if (profile.avatar_url) {
-    const image = element('img'); image.src = profile.avatar_url; image.alt = ''; image.loading = 'lazy';
-    image.onload = () => { wrap.querySelector('span').hidden = true; };
-    image.onerror = () => image.remove(); wrap.append(image);
+  const n = el('div','op-avatar');
+  const initials = (profile.full_name || 'Officer').trim().split(/\s+/).slice(0,2).map(v => v[0]).join('').toUpperCase();
+  const fallback = el('span','',initials); n.append(fallback);
+  if (profile.photo_url) {
+    const image = el('img'); image.alt = ''; image.src = profile.photo_url; image.loading = 'lazy';
+    image.onload = () => { fallback.hidden = true; }; image.onerror = () => { image.remove(); fallback.hidden = false; }; n.append(image);
   }
-  return wrap;
+  return n;
 }
-function timestamp(value) { const time = Date.parse(value || ''); return Number.isFinite(time) ? time : 0; }
-function isOnline(profile, now = Date.now()) { const time = timestamp(profile.last_seen_at); return time > 0 && time <= now && now - time <= onlineWindowMs; }
-function formatSeen(value) {
-  const time = timestamp(value); if (!time) return 'Last seen: Never';
-  const formatted = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Nairobi', day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).format(time).replace(/\b(am|pm)\b/gi, match => match.toUpperCase());
-  return 'Last seen: ' + formatted;
+function dutyBadge(on) {
+  const n = el('span','op-duty' + (on ? ' on' : ''));
+  n.append(el('span','op-dot'),document.createTextNode(on ? 'On Duty Now' : 'Off Duty')); return n;
 }
-function status(node, message, failed = false) { node.textContent = message; node.classList.toggle('op-error', failed); }
-
+function approvalBadge(approved) { return el('span','op-approval' + (approved ? ' approved' : ''),approved ? 'Approved - Visible to Citizens' : 'Pending Approval'); }
+function adminMenu() {
+  const item = $('officerProfilesNav'); if (item) item.hidden = !admin;
+}
+function stop() { clearInterval(presenceTimer); presenceTimer = null; currentUser = null; admin = false; lastSeenAvailable = false; adminMenu(); }
+async function ownProfile(user) {
+  const sb = await client(); const { data, error } = await sb.from('officer_profiles').select(columns).eq('user_id',user.id).maybeSingle();
+  if (error) throw error; return data;
+}
+async function refreshAdmin() {
+  const user = currentUser; if (!user) return;
+  try { const row = await ownProfile(user); if (currentUser?.id !== user.id) return; admin = row?.is_admin === true; adminMenu(); }
+  catch { if (currentUser?.id === user.id) { admin = false; adminMenu(); } }
+}
+export function startPresence(user) {
+  stop(); currentUser = user;
+  const layout = $('appLayout');
+  if (!layoutObserver && layout) {
+    layoutObserver = new MutationObserver(() => { if (layout.hidden) stop(); });
+    layoutObserver.observe(layout,{attributes:true,attributeFilter:['hidden']});
+  }
+  refreshAdmin();
+  // Older installations may still have a last_seen_at column.
+  async function heartbeat() {
+    if (!currentUser || layout?.hidden) return;
+    try {
+      const sb = await client();
+      const { data, error } = await sb.from('officer_profiles').select('*').eq('user_id',currentUser.id).maybeSingle();
+      if (!error && data && Object.prototype.hasOwnProperty.call(data,'last_seen_at')) {
+        lastSeenAvailable = true;
+        await sb.from('officer_profiles').update({last_seen_at:new Date().toISOString()}).eq('user_id',currentUser.id);
+      }
+    } catch {}
+    if (isPage('Officers')) renderDirectory($('otherStats'));
+  }
+  heartbeat(); presenceTimer = setInterval(heartbeat,30000);
+}
 export function renderOfficerPage(page) {
-  const title = page === 'profile' ? 'My Profile' : 'Officers';
+  const title = page === 'profile' ? 'My Profile' : page === 'officer-profiles' ? 'Officer Profiles' : 'Officers';
   if (!isPage(title)) return;
-  stopDirectory();
-  $('otherTitle').textContent = title;
-  $('otherText').hidden = false;
-  $('otherText').textContent = page === 'profile' ? 'Manage your officer directory profile.' : 'Officer directory and current presence.';
+  $('otherTitle').textContent = title; $('otherText').hidden = true;
   const container = $('otherStats'); container.replaceChildren();
-  if (page === 'profile') renderProfile(container); else {
-    loadDirectory(container);
-    directoryTimer = setInterval(() => {
-      if (!isPage('Officers')) { stopDirectory(); return; }
-      loadDirectory(container);
-    }, intervalMs);
-  }
+  if (page === 'profile') renderProfile(container);
+  else if (page === 'officer-profiles') renderAdmin(container);
+  else renderDirectory(container);
 }
 async function renderProfile(container) {
-  container.append(element('p', 'op-message', 'Loading profile…'));
+  container.append(el('p','op-message','Loading profile.'));
   try {
-    const sb = window.sb;
-    const { data: auth, error: authError } = await sb.auth.getUser();
+    const sb = await client(); const { data: auth, error: authError } = await sb.auth.getUser();
     if (authError || !auth?.user) throw Error('Sign in again to edit your profile.');
-    const user = auth.user;
-    const { data: record, error } = await sb.from('officer_profiles').select(columns).eq('id', user.id).maybeSingle();
-    if (error) throw error;
+    const user = auth.user; let profile = await ownProfile(user);
     if (!isPage('My Profile')) return;
-    const profile = record || {}; const form = element('form', 'op-form');
-    const photo = element('div', 'op-photo'); photo.append(avatar(profile));
-    const photoLabel = element('label', 'op-field'); photoLabel.append(element('span', '', 'Profile photo'));
-    const file = element('input'); file.type = 'file'; file.accept = 'image/jpeg,image/png,image/webp'; photoLabel.append(file);
-    const inputs = {};
-    for (const [key, label] of fields) {
-      const field = element('label', 'op-field'); field.append(element('span', '', label));
-      const input = element(key === 'bio' ? 'textarea' : 'input'); input.value = profile[key] || '';
-      if (key === 'full_name') input.required = true;
-      if (key === 'phone') input.type = 'tel';
-      input.maxLength = key === 'bio' ? 2000 : 180; inputs[key] = input; field.append(input); form.append(field);
-    }
-    const save = element('button', 'op-save', 'Save profile'); save.type = 'submit';
-    const message = element('p', 'op-message'); message.setAttribute('role', 'status');
-    form.prepend(photo, photoLabel); form.append(save, message); container.replaceChildren(form);
+    const form = el('form','op-form'), notice = el('div','op-profile-notice');
+    const badge = approvalBadge(profile?.approved === true); notice.append(badge);
+    if (!profile) notice.append(el('p','','Complete your profile to appear on the Afyalink team page after approval.'));
+    const photo = el('div','op-photo'); const preview = el('div'); preview.append(avatar(profile || {}));
+    const file = input('file'); file.accept = 'image/jpeg,image/png,image/webp';
+    photo.append(preview,field('Profile Photo',file));
+    let previewUrl;
+    file.onchange = () => {
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      const selected = file.files?.[0];
+      if (selected && ['image/jpeg','image/png','image/webp'].includes(selected.type) && selected.size <= 5*1024*1024) {
+        previewUrl = URL.createObjectURL(selected); preview.replaceChildren(avatar({photo_url:previewUrl,full_name:name.value}));
+      } else { previewUrl = null; preview.replaceChildren(avatar(profile || {})); }
+    };
+    const name = input(); name.required = true; name.maxLength = 150; name.value = profile?.full_name || '';
+    const job = select(titles,'Select job title'); job.value = profile?.job_title || '';
+    const station = input(); station.value = profile?.station || 'JOOTRH';
+    const phone = input('tel'); phone.value = profile?.phone || '';
+    const whatsapp = input('tel'); whatsapp.value = profile?.whatsapp || '';
+    const bio = el('textarea'); bio.maxLength = 200; bio.value = profile?.bio || ''; bio.rows = 3;
+    const counter = el('small','op-counter',bio.value.length + '/200'); bio.oninput = () => { counter.textContent = bio.value.length + '/200'; };
+    const bioField = field('Short Bio',bio); bioField.append(counter);
+    const skills = input(); skills.value = Array.isArray(profile?.skills) ? profile.skills.join(', ') : profile?.skills || '';
+    const languageGroup = el('fieldset','op-languages'); languageGroup.append(el('legend','','Languages'));
+    const checks = languages.map(lang => {
+      const label = el('label'); const box = input('checkbox'); box.checked = languageList(profile?.languages).includes(lang);
+      label.append(box,document.createTextNode(lang)); languageGroup.append(label); return [lang,box];
+    });
+    const shift = select(shifts,'Select usual shift'); shift.value = profile?.shift || '';
+    const dutyLabel = el('label','op-duty-toggle'); const duty = input('checkbox'); duty.checked = profile?.is_on_duty === true;
+    dutyLabel.append(duty,el('span','','I am on duty now'));
+    const save = btn('Save profile','op-save'); save.type = 'submit';
+    const feedback = el('p','op-message'); feedback.setAttribute('role','status');
+    form.append(notice,photo,field('Full Name',name),field('Job Title',job),field('Station',station),field('Phone Number',phone),
+      field('WhatsApp Number',whatsapp),bioField,field('Skills',skills),languageGroup,field('Usual Shift',shift),dutyLabel,save,feedback);
+    container.replaceChildren(form);
     form.onsubmit = async event => {
-      event.preventDefault(); const selected = file.files?.[0];
-      if (selected && (!['image/jpeg', 'image/png', 'image/webp'].includes(selected.type) || selected.size > 5 * 1024 * 1024)) {
-        status(message, 'Choose a JPEG, PNG or WebP image under 5 MB.', true); return;
+      event.preventDefault();
+      if (!name.value.trim()) { message(feedback,'Full name is required.',true); name.focus(); return; }
+      const selected = file.files?.[0];
+      if (selected && (!['image/jpeg','image/png','image/webp'].includes(selected.type) || selected.size > 5*1024*1024)) {
+        message(feedback,'Choose a JPEG, PNG or WebP image under 5 MB.',true); return;
       }
-      save.disabled = true; status(message, 'Saving profile…');
+      save.disabled = true; message(feedback,'Saving profile.');
       try {
-        let avatarUrl = profile.avatar_url || null;
+        let photoUrl = profile?.photo_url || null;
         if (selected) {
-          const ext = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }[selected.type];
+          const ext = {'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[selected.type];
           const path = user.id + '/' + crypto.randomUUID() + '.' + ext;
-          const { error: uploadError } = await sb.storage.from('officer-avatars').upload(path, selected, { contentType: selected.type, upsert: false });
-          if (uploadError) throw uploadError;
-          avatarUrl = sb.storage.from('officer-avatars').getPublicUrl(path).data.publicUrl;
+          const { error } = await sb.storage.from('officer-photos').upload(path,selected,{contentType:selected.type});
+          if (error) throw error; photoUrl = sb.storage.from('officer-photos').getPublicUrl(path).data.publicUrl;
         }
-        const values = Object.fromEntries(fields.map(([key]) => [key, inputs[key].value.trim()]));
-        const { error: saveError } = await sb.from('officer_profiles').upsert({ id: user.id, ...values, avatar_url: avatarUrl, updated_at: new Date().toISOString() }, { onConflict: 'id', defaultToNull: false });
-        if (saveError) throw saveError;
-        profile.avatar_url = avatarUrl; file.value = ''; photo.replaceChildren(avatar({ ...values, avatar_url: avatarUrl }));
-        status(message, 'Profile saved.');
-      } catch (error) { status(message, error.message || 'Profile could not be saved.', true); }
+        const values = {full_name:name.value.trim(),job_title:job.value || null,station:station.value.trim() || 'JOOTRH',
+          phone:phone.value.trim() || null,whatsapp:whatsapp.value.trim() || null,bio:bio.value.trim(),
+          skills:skills.value.trim(),languages:checks.filter(([,box]) => box.checked).map(([lang]) => lang),
+          shift:shift.value || null,is_on_duty:duty.checked,photo_url:photoUrl,updated_at:new Date().toISOString()};
+        const query = profile ? sb.from('officer_profiles').update(values).eq('user_id',user.id)
+          : sb.from('officer_profiles').insert({...values,user_id:user.id,approved:false});
+        const { error } = await query; if (error) throw error;
+        profile = { ...(profile || {}), ...values, user_id:user.id, approved:profile?.approved === true };
+        badge.className = 'op-approval' + (profile.approved ? ' approved' : '');
+        badge.textContent = profile.approved ? 'Approved - Visible to Citizens' : 'Pending Approval';
+        if (previewUrl) URL.revokeObjectURL(previewUrl);
+        file.value = ''; preview.replaceChildren(avatar({full_name:values.full_name,photo_url:photoUrl}));
+        message(feedback,'Profile saved.'); refreshAdmin(); refreshTeam();
+      } catch (error) { message(feedback,error.message || 'Profile could not be saved.',true); }
       finally { save.disabled = false; }
     };
-  } catch (error) {
-    if (isPage('My Profile')) container.replaceChildren(element('p', 'op-message op-error', error.message || 'Profile could not be loaded.'));
+  } catch (error) { if (isPage('My Profile')) container.replaceChildren(el('p','op-message op-error',error.message || 'Profile could not be loaded.')); }
+}
+async function allProfiles(withPresence = false) {
+  const sb = await client(), rows = [];
+  for (let offset = 0; ; offset += 1000) {
+    const { data, error } = await sb.from('officer_profiles').select(columns + (withPresence && lastSeenAvailable ? ',last_seen_at' : '')).order('created_at',{ascending:false}).range(offset,offset+999);
+    if (error) throw error; rows.push(...(data || [])); if ((data || []).length < 1000) return rows;
   }
 }
-async function loadDirectory(container) {
-  if (!container.childElementCount) container.append(element('p', 'op-message', 'Loading officers…'));
+function profileHeading(profile) {
+  const head = el('div','op-card-heading'); head.append(avatar(profile),el('h3','',profile.full_name || 'Officer'),
+    el('p','op-role',profile.job_title || ''),el('p','op-detail',profile.station || '')); return head;
+}
+function online(row) {
+  const seen = Date.parse(row.last_seen_at || ''); return Number.isFinite(seen) && seen <= Date.now() && Date.now() - seen <= 120000;
+}
+function seenLabel(row) {
+  if (online(row)) return 'Online';
+  const date = new Date(row.last_seen_at || '');
+  return Number.isFinite(date.getTime()) ? 'Last seen: ' + new Intl.DateTimeFormat('en-GB',{timeZone:'Africa/Nairobi',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',hour12:true}).format(date) : 'Last seen: Never';
+}
+async function renderDirectory(container) {
+  if (!container.childElementCount) container.append(el('p','op-message','Loading officers.'));
   try {
-    const rows = [];
+    const rows = await allProfiles(true); if (!isPage('Officers')) return;
+    rows.sort((a,b) => lastSeenAvailable ? Number(online(b)) - Number(online(a)) || (Date.parse(b.last_seen_at) || 0) - (Date.parse(a.last_seen_at) || 0) : Number(b.is_on_duty === true) - Number(a.is_on_duty === true));
+    const grid = el('div','op-grid'); rows.forEach(row => {
+      const card = el('article','op-card'); card.append(profileHeading(row),dutyBadge(row.is_on_duty === true));
+      if (lastSeenAvailable) card.append(el('p','op-detail',seenLabel(row)));
+      if (row.phone) card.append(el('p','op-detail',row.phone)); grid.append(card);
+    });
+    container.replaceChildren(rows.length ? grid : el('p','op-message','No officer profiles found.'));
+  } catch (error) { if (isPage('Officers')) container.replaceChildren(el('p','op-error',error.message)); }
+}
+async function renderAdmin(container) {
+  container.append(el('p','op-message','Loading officer profiles.'));
+  try {
+    if (!currentUser || (await ownProfile(currentUser))?.is_admin !== true) throw Error('Administrator access is required.');
+    let rows = await allProfiles(); if (!isPage('Officer Profiles')) return;
+    const filters = el('div','op-filters'), grid = el('div','op-grid'), feedback = el('p','op-message'); feedback.setAttribute('role','status');
+    let filter = 'Pending';
+    function draw() {
+      filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.textContent === filter)));
+      const shown = rows.filter(row => filter === 'All' || (filter === 'Approved' ? row.approved === true : row.approved !== true));
+      grid.replaceChildren();
+      if (!shown.length) grid.append(el('p','op-message','No profiles in this filter.'));
+      shown.forEach(row => {
+        const card = el('article','op-card'); card.append(profileHeading(row),approvalBadge(row.approved === true));
+        const actions = el('div','op-actions');
+        async function change(values) {
+          actions.querySelectorAll('button').forEach(b => { b.disabled = true; }); message(feedback,'Saving.');
+          try {
+            const sb = await client(); const { error } = await sb.from('officer_profiles').update({...values,updated_at:new Date().toISOString()}).eq('id',row.id);
+            if (error) throw error; Object.assign(row,values); message(feedback,'Profile updated.'); draw(); refreshTeam();
+          } catch (error) { message(feedback,error.message || 'Update failed.',true); actions.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
+        }
+        const approval = btn(row.approved ? 'Remove Approval' : 'Approve');
+        approval.disabled = row.user_id === currentUser?.id;
+        approval.onclick = () => {
+          if (row.approved && !confirm('Remove approval for this officer?')) return;
+          change({approved:!row.approved});
+        };
+        const duty = btn(row.is_on_duty ? 'Set Off Duty' : 'Set On Duty'); duty.onclick = () => change({is_on_duty:!row.is_on_duty});
+        actions.append(approval,duty); card.append(actions); grid.append(card);
+      });
+    }
+    ['Pending','Approved','All'].forEach(value => { const b = btn(value); b.onclick = () => { filter = value; draw(); }; filters.append(b); });
+    container.replaceChildren(filters,feedback,grid); draw();
+  } catch (error) { if (isPage('Officer Profiles')) container.replaceChildren(el('p','op-error',error.message || 'Profiles could not be loaded.')); }
+}
+let teamSection, teamLink, teamRequest = 0;
+async function refreshTeam() {
+  if (!teamSection) return;
+  const version = ++teamRequest;
+  try {
+    const sb = await client(); const rows = [];
     for (let offset = 0; ; offset += 1000) {
-      const { data, error } = await window.sb.from('officer_profiles').select(columns).range(offset, offset + 999);
-      if (error) throw error;
-      rows.push(...(data || [])); if ((data || []).length < 1000) break;
+      const { data, error } = await sb.from('officer_profiles').select(publicColumns).eq('approved',true)
+        .order('is_on_duty',{ascending:false}).range(offset,offset+999);
+      if (error) throw error; rows.push(...(data || [])); if ((data || []).length < 1000) break;
     }
-    if (!isPage('Officers')) return;
-    const now = Date.now();
-    rows.sort((a, b) => Number(isOnline(b, now)) - Number(isOnline(a, now)) || timestamp(b.last_seen_at) - timestamp(a.last_seen_at));
-    const grid = element('div', 'op-grid');
-    for (const profile of rows) {
-      const card = element('article', 'op-card'); card.append(avatar(profile));
-      card.append(element('h3', '', profile.full_name || 'Officer'), element('p', 'op-role', profile.role_title || 'SHA Officer'));
-      const online = isOnline(profile, now), presence = element('p', 'op-presence');
-      presence.append(element('span', 'op-dot' + (online ? ' online' : '')), document.createTextNode(online ? 'Online' : formatSeen(profile.last_seen_at)));
-      card.append(presence);
-      for (const [key, label] of [['station', 'Station'], ['county', 'County'], ['phone', 'Phone']]) card.append(element('p', 'op-detail', label + ': ' + (profile[key] || 'Not provided')));
-      grid.append(card);
-    }
-    container.replaceChildren(rows.length ? grid : element('p', 'op-message', 'No officer profiles found.'));
-  } catch (error) {
-    if (isPage('Officers')) container.replaceChildren(element('p', 'op-message op-error', error.message || 'Officer directory could not be loaded.'));
-  }
+    if (version !== teamRequest) return;
+    const approved = rows.filter(row => row.is_on_duty === true).concat(rows.filter(row => row.is_on_duty !== true));
+    teamSection.replaceChildren(); teamSection.hidden = !approved.length; if (teamLink) teamLink.hidden = !approved.length;
+    if (!approved.length) return;
+    teamSection.append(el('h2','','Meet the Afyalink Team'));
+    const grid = el('div','op-grid');
+    approved.forEach(row => {
+      const card = el('article','op-card team-card'); card.append(profileHeading(row),dutyBadge(row.is_on_duty === true));
+      if (row.languages) card.append(el('p','op-team-content',languageList(row.languages).join(', ')));
+      if (row.bio) card.append(el('p','op-team-content',row.bio));
+      const actions = el('div','op-actions');
+      if (row.phone) { const call = el('a','btn','Call'); call.href = 'tel:' + String(row.phone).replace(/[^\d+]/g,''); actions.append(call); }
+      const number = phone254(row.whatsapp);
+      if (number) { const chat = el('a','btn','WhatsApp'); chat.href = 'https://wa.me/' + number; chat.target = '_blank'; chat.rel = 'noopener noreferrer'; actions.append(chat); }
+      card.append(actions); grid.append(card);
+    }); teamSection.append(grid);
+  } catch { if (version === teamRequest) { teamSection.hidden = true; if (teamLink) teamLink.hidden = true; } }
+}
+function mountTeam() {
+  const home = $('publicHomePanel'), footer = document.querySelector('.public-access-footer');
+  if (!home || !footer || teamSection) return;
+  teamSection = el('section','op-team'); teamSection.id = 'ourTeam'; teamSection.hidden = true; footer.before(teamSection);
+  teamLink = el('a','','Our Team'); teamLink.href = '#ourTeam'; teamLink.hidden = true; footer.prepend(teamLink);
+  refreshTeam();
+  setInterval(() => { if (!$('loginGate')?.hidden && !$('publicHomePanel')?.hidden) refreshTeam(); },60000);
+}
+mountTeam();
+if (!teamSection) {
+  const observer = new MutationObserver(() => { mountTeam(); if (teamSection) observer.disconnect(); });
+  observer.observe(document.body,{childList:true,subtree:true});
 }
