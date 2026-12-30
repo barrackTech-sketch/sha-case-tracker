@@ -33,3 +33,15 @@
 .about-editor button{justify-self:start}.about-feedback{color:var(--green);margin:0}.about-feedback.error{color:var(--red)}
 @media(max-width:600px){.about-cards,.about-services,.about-contact{grid-template-columns:1fr}.about-block{padding:14px}.about-editor{padding:10px}}
 
+
+.about-gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:16px 0 22px}
+.about-gallery img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:12px;box-shadow:0 4px 14px #123d2c18}
+.about-station{display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:#123e2c;color:#fff;border-radius:16px;padding:20px;box-shadow:0 6px 18px #123d2c20}
+.about-station-pin{display:grid;place-items:center;flex:none;width:42px;height:42px;border-radius:12px;background:#ffffff20;color:#b3f2c4}
+.about-station-pin svg{width:24px;height:24px}
+.about-station-details{flex:1 1 240px;overflow-wrap:anywhere}
+.about-station h3,.about-station p{color:#fff}
+.about-station-name{font-weight:700}
+.about-directions{display:inline-block;padding:10px 16px;border-radius:9px;background:#d6f5df;color:#123e2c;font-weight:800;text-decoration:none}
+.about-directions:hover,.about-directions:focus-visible{background:#fff}
+@media(max-width:600px){.about-gallery{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;gap:10px;padding-bottom:6px}.about-gallery img{flex:0 0 88%;width:88%;scroll-snap-align:start}.about-station{padding:16px}}
