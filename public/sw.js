@@ -1,24 +1,34 @@
-const CACHE = 'sha-cases-v2';
-
-self.addEventListener('install', e => self.skipWaiting());
-
-self.addEventListener('activate', e => {
-  e.waitUntil(
-    caches.keys()
-      .then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k))))
-      .then(() => self.clients.claim())
-  );
+const CACHE = 'afyalink-public-v1';
+const SHELL = ['/', '/manifest.json', '/case-videos.js', '/case-reels.js', '/afyalink-logo.png', '/afyalink-icon-32.png', '/afyalink-icon-180.png', '/afyalink-icon-192.png', '/afyalink-icon-512.png', '/about-jootrh.jpg', ...[1,2,3,4,5].map(n => '/afyalinks-' + n + '.jpg')];
+self.addEventListener('install', event => {
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE);
+    await cache.addAll(SHELL);
+    const html = await (await cache.match('/')).text();
+    const assets = [...html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)].map(match => match[1]);
+    await cache.addAll([...new Set(assets)]);
+    await self.skipWaiting();
+  })());
 });
-
-self.addEventListener('fetch', e => {
-  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
-  e.respondWith(
-    fetch(e.request)
-      .then(res => {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(e.request, copy));
-        return res;
-      })
-      .catch(() => caches.match(e.request).then(hit => hit || caches.match('/')))
-  );
+self.addEventListener('activate', event => {
+  event.waitUntil((async () => {
+    for (const key of await caches.keys()) if (key.startsWith('afyalink-public-') && key !== CACHE) await caches.delete(key);
+    await self.clients.claim();
+  })());
+});
+self.addEventListener('fetch', event => {
+  const request = event.request, url = new URL(request.url);
+  if (request.method !== 'GET' || url.origin !== self.location.origin) return;
+  if (request.mode === 'navigate' && url.pathname === '/') {
+    event.respondWith(fetch(request).then(async response => {
+      if (response.ok) (await caches.open(CACHE)).put('/', response.clone());
+      return response;
+    }).catch(() => caches.match('/')));
+    return;
+  }
+  if (!url.pathname.startsWith('/assets/') && !SHELL.includes(url.pathname)) return;
+  event.respondWith(caches.match(request).then(cached => cached || fetch(request).then(async response => {
+    if (response.ok) (await caches.open(CACHE)).put(request, response.clone());
+    return response;
+  })));
 });

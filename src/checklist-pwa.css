@@ -1,0 +1,13 @@
+.carry-section{margin:24px 0;padding:18px;border:1px solid #d8e5ee;border-radius:15px;background:#f5f9fc;color:#233b4e;scroll-margin-top:16px}
+.carry-section h2{color:#0b3d91;margin:0 0 5px}.carry-section>p{margin:0 0 15px;line-height:1.5}
+.carry-accordion{display:grid;gap:8px}.carry-item{border:1px solid #d4e2ea;border-radius:10px;overflow:hidden;background:white}
+.carry-toggle{display:flex;justify-content:space-between;align-items:center;width:100%;border:0;background:white;color:#0b3d91;padding:12px 14px;text-align:left;font-weight:800}
+.carry-toggle::after{content:"+";font-size:20px;color:#0e777a}.carry-toggle[aria-expanded=true]::after{content:"−"}
+.carry-panel{padding:0 14px 14px}.carry-panel h3{font-size:14px;color:#0b3d91;margin:8px 0}
+.carry-list{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:8px}
+.carry-list li{display:flex;align-items:flex-start;gap:9px;line-height:1.5}
+.carry-tick{color:#168143;font-weight:900}
+.public-access-footer .install-app{display:block;margin:0 auto 12px;border:1px solid #b6cbdc;border-radius:8px;background:#f1f7fc;color:#0b3d91;padding:9px 14px;font-weight:700;cursor:pointer}
+.install-instructions{max-width:min(360px,90vw);border:1px solid #c7dbe8;border-radius:14px;padding:20px;color:#233b4e;background:white}
+.install-instructions h2{font-size:20px;color:#0b3d91}.install-instructions::backdrop{background:#10253a66}
+@media(max-width:650px){.carry-section{padding:12px}}
