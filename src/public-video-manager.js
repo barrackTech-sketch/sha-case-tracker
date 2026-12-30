@@ -2,11 +2,21 @@ const bucket = 'public-videos';
 const formats = { mp4: 'video/mp4', mov: 'video/quicktime', webm: 'video/webm' };
 const maxSize = 200 * 1024 * 1024;
 const columns = 'id,title,caption,video_url,storage_path,created_at';
+let loggedProject = false;
+
+function projectHost(sb) {
+  try { return new URL(sb.supabaseUrl).host; }
+  catch { return 'invalid Supabase URL'; }
+}
 
 export async function getVideoClient() {
   // The existing app module initializes window.sb during page startup.
   for (let i = 0; i < 200 && !window.sb; i++) await new Promise(resolve => setTimeout(resolve, 50));
   if (!window.sb) throw Error('The video service is unavailable. Please reload the page.');
+  if (!loggedProject) {
+    console.info('[Public Videos] Supabase project host:', projectHost(window.sb), '| bucket:', bucket);
+    loggedProject = true;
+  }
   return window.sb;
 }
 
@@ -38,12 +48,13 @@ async function uploadFile(sb, path, file, mime, progress) {
     xhr.setRequestHeader('Authorization', 'Bearer ' + data.session.access_token);
     xhr.setRequestHeader('Content-Type', mime); xhr.setRequestHeader('x-upsert', 'false');
     xhr.upload.onprogress = event => { if (event.lengthComputable) progress(Math.min(99, Math.round(event.loaded / event.total * 100))); };
-    xhr.onerror = () => reject(Error('Upload failed. Check your connection and try again.'));
+    xhr.onerror = () => reject(Error('Upload network error. Project: ' + projectHost(sb) + ', bucket: ' + bucket + '. Check your connection and try again.'));
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) { progress(100); resolve(); return; }
-      let message = 'Video upload failed.';
+      let message = xhr.responseText || xhr.statusText || 'Video upload failed.';
       try { const body = JSON.parse(xhr.responseText); message = body.message || body.error || message; } catch {}
-      reject(Error(message));
+      if (typeof message !== 'string') message = JSON.stringify(message);
+      reject(Error('Upload failed (HTTP ' + xhr.status + '): ' + message.slice(0, 500) + ' [project: ' + projectHost(sb) + ', bucket: ' + bucket + ']'));
     };
     xhr.send(file);
   });
