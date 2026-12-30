@@ -1,0 +1,11 @@
+.public-page-nav a{display:flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}
+#loginGate:has(#loginPanel:not([hidden])) .public-page-nav{display:none}
+#loginGate:has(.public-video-page:not([hidden])) .login-card{width:min(1100px,100%)}
+.public-video-page h1{margin:0 0 16px;color:#123e2c}
+.public-video-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.public-video-card{border:1px solid #dce9df;border-radius:14px;padding:14px;background:#f4f9f5;color:#25382e;min-width:0}
+.public-video-card h2{font-size:17px;margin:0 0 10px;color:#164b34}
+.public-video-card video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#132a20;border-radius:9px}
+.public-video-card p{line-height:1.5;overflow-wrap:anywhere}
+@media(max-width:650px){.public-video-list{grid-template-columns:1fr}}
+
