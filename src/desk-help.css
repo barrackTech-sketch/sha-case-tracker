@@ -1,0 +1,22 @@
+#loginGate .dh-desk-pill{order:-1;display:flex;align-items:center;justify-content:center;gap:9px;flex-wrap:wrap;padding:9px 15px;border:1px solid #d7e5df;border-radius:24px;background:white;color:#244435;font-size:14px}
+#loginGate .dh-desk-pill[hidden],#loginGate:has(#publicHomePanel[hidden]) .dh-desk-pill{display:none!important}
+.dh-dot{width:10px;height:10px;border-radius:50%;background:#23854b}
+.dh-busy .dh-dot{background:#db851c}.dh-closed .dh-dot{background:#c33e37}
+.dh-wait{color:#52645a}
+.dh-request{margin-top:24px;padding:18px;border:1px solid #dbe7e5;border-radius:14px;background:#f6faf9;color:#233b35}
+.dh-request h2{color:#0b3d91;margin:0 0 6px}.dh-request p{line-height:1.5}
+.dh-form{display:grid;gap:12px;max-width:620px}.dh-form .btn{justify-self:start}
+.dh-field{display:grid;gap:5px;font-size:13px;font-weight:700;color:inherit}
+.dh-field input,.dh-field select,.dh-field textarea{width:100%;min-width:0;border:1px solid #b9cfc6;border-radius:9px;padding:10px;background:white;color:#233b35;font:inherit}
+.dh-field textarea{resize:vertical}.dh-feedback{font-size:13px;color:#166c48;margin:0}.dh-error{color:#aa3028}
+.dh-status-buttons,.dh-contact-links{display:flex;gap:9px;flex-wrap:wrap}.dh-selected{background:#0b3d91!important;color:white!important}
+.dh-request-list{display:grid;gap:12px}.dh-request-card{padding:16px;border:1px solid var(--line);border-radius:12px;background:var(--white);display:grid;gap:8px;overflow-wrap:anywhere}
+.dh-request-card h3,.dh-request-card p{margin:0}.dh-contact-links a{color:#08777a;font-weight:700}
+.dh-whatsapp{position:fixed;z-index:8;right:max(14px,env(safe-area-inset-right));bottom:max(14px,env(safe-area-inset-bottom));background:#168143;color:white;border-radius:24px;padding:12px 16px;font-size:13px;font-weight:800;text-decoration:none;box-shadow:0 4px 14px #143d292e}
+body:has(#appLayout:not([hidden])) .dh-whatsapp{display:none!important}
+#loginGate{padding-bottom:80px}.public-access-footer{padding-bottom:28px}
+#loginGate:has(.brand-public-header){grid-template-columns:minmax(0,1fr)}
+#loginGate .brand-public-header{margin-top:-24px}
+@media(max-width:650px){#loginGate .brand-public-header{margin-top:-14px}.dh-request{padding:13px}.dh-whatsapp{padding:10px 13px;font-size:12px}}
+@media print{.dh-whatsapp{display:none!important}}
+
