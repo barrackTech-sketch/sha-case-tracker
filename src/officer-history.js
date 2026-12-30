@@ -1,4 +1,4 @@
-const pages = new Set(['dashboard', 'cases', 'media', 'reports', 'activity', 'profile', 'officers', 'conference', 'notifications', 'settings']);
+const pages = new Set(['dashboard', 'cases', 'media', 'reports', 'activity', 'profile', 'officers', 'conference', 'notifications', 'about', 'settings']);
 const marker = 'shaOfficerNavigation';
 
 export function officerHash({ page, status = '', onlyOverdue = false }) {

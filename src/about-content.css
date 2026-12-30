@@ -1,0 +1,35 @@
+#loginGate:has(#publicHomePanel:not([hidden])) .login-card{width:min(1100px,100%)}
+.about-public-container{margin-top:28px;border-top:1px solid #dce9df;padding-top:26px}
+.about-public{color:#25382e;line-height:1.65}
+.about-eyebrow{font-size:11px;letter-spacing:.14em;font-weight:800;color:#087b51}
+.about-public h2{font:800 clamp(28px,5vw,46px) Manrope,Arial,sans-serif;line-height:1.15;margin:6px 0;color:#123d2c}
+.about-public h3{font:800 19px Manrope,Arial,sans-serif;margin:0 0 7px;color:#164b34}
+.about-public p{margin:0;white-space:pre-line}
+.about-public .about-tagline{color:#087b51;font-weight:700;font-size:clamp(16px,2.5vw,21px);margin:4px 0 15px}
+.about-intro{font-size:16px;max-width:850px}
+.about-cards,.about-services,.about-stat-grid,.about-contact{display:grid;gap:14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.about-cards,.about-part,.about-impact{margin-top:22px}
+.about-block,.about-services li,.about-contact-item{border:1px solid #dce9df;border-radius:14px;background:#f4f9f5;padding:18px;box-shadow:0 4px 14px #123d2c0a}
+.about-icon{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:10px;background:#dcefe3;color:#087b51;font-size:21px;font-weight:700;margin-bottom:8px}
+.about-services{padding:0;margin:10px 0 0;list-style:none}
+.about-services li{display:flex;align-items:center;gap:10px;padding:12px 15px}
+.about-check{color:#087b51;font-weight:800}
+.about-impact{background:#123e2c;color:white;border-radius:16px;padding:20px}
+.about-impact h3{color:#e8f7ed}
+.about-stat-grid{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+.about-stat-grid strong,.about-stat-grid span{display:block}
+.about-stat-grid strong{font-size:clamp(24px,4vw,36px);color:#8de9a8;line-height:1.3}
+.about-stat-grid span{font-size:13px;color:#d5ecdc}
+.about-contact{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.about-contact-item{display:flex;align-items:center;gap:10px;overflow-wrap:anywhere}
+.about-contact-item .about-icon{margin:0;flex-shrink:0}
+.about-contact-item small,.about-contact-item a,.about-contact-item span:not(.about-icon){display:block}
+.about-contact-item a{color:#087b51;font-weight:700}
+.about-editor{display:grid;gap:14px;max-width:780px;padding:16px}
+.about-field{display:grid;gap:6px;font-weight:700;color:var(--ink)}
+.about-field input,.about-field textarea{width:100%;border:1px solid #b9cbbf;border-radius:9px;padding:10px;background:var(--white);color:var(--ink);font:inherit}
+.about-field textarea{resize:vertical}
+.about-field small{font-weight:400;color:var(--muted)}
+.about-editor button{justify-self:start}.about-feedback{color:var(--green);margin:0}.about-feedback.error{color:var(--red)}
+@media(max-width:600px){.about-cards,.about-services,.about-contact{grid-template-columns:1fr}.about-block{padding:14px}.about-editor{padding:10px}}
+
