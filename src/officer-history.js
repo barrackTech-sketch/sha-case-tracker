@@ -1,4 +1,4 @@
-const pages = new Set(['dashboard', 'cases', 'media', 'reports', 'activity', 'profile', 'officers', 'conference', 'notifications', 'about', 'desk-status', 'help-requests', 'appointments', 'applications', 'stories', 'gallery', 'settings']);
+const pages = new Set(['dashboard', 'cases', 'reports', 'activity', 'profile', 'officers', 'conference', 'notifications', 'about', 'desk-status', 'help-requests', 'appointments', 'applications', 'stories', 'gallery', 'settings']);
 const marker = 'shaOfficerNavigation';
 
 export function officerHash({ page, status = '', onlyOverdue = false }) {
@@ -27,7 +27,11 @@ export function createOfficerHistory({ window: win, render, isDashboardOpen }) {
   }
   function sync() {
     if (!active || !isDashboardOpen()) return;
-    const next = parseOfficerHash(win.location.hash);
+    let next = parseOfficerHash(win.location.hash);
+    if (!next && ['#media', '#videos'].includes(win.location.hash)) {
+      next = { page: 'dashboard', status: '', onlyOverdue: false };
+      win.history.replaceState(stateFor(0), '', officerHash(next));
+    }
     if (!next) return; // Public video links have their own navigation.
     if (!win.history.state?.[marker]) win.history.replaceState(stateFor(0), '', win.location.href);
     apply(next);

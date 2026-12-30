@@ -38,3 +38,33 @@ test('case filters round trip through the URL', () => {
   assert.deepEqual(parseOfficerHash(officerHash(route)), route);
   assert.equal(parseOfficerHash('#videos/sample-1'), null);
 });
+
+test('retired media links return to the dashboard and cannot be opened as tabs', () => {
+  const win = browser('https://example.test/officer#media'), rendered = [];
+  const router = createOfficerHistory({ window: win, render: route => rendered.push(route.page), isDashboardOpen: () => true });
+  router.start();
+  router.navigate({ page: 'media' });
+  router.navigate({ page: 'reports' });
+  router.back();
+  assert.deepEqual(rendered, ['dashboard', 'reports', 'dashboard']);
+  assert.equal(win.location.hash, '#dashboard');
+  assert.equal(parseOfficerHash('#media'), null);
+  assert.equal(parseOfficerHash('#public-videos'), null);
+});
+
+test('public videos remain available through the read-only feed', async () => {
+  const { listPublicVideos } = await import('../src/public-video-manager.js');
+  const rows = [{ id: 1, title: 'Public update', video_url: 'https://example.test/video.mp4' }];
+  const calls = [];
+  const query = {
+    select(columns) { calls.push(['select', columns]); return this; },
+    order(column) { calls.push(['order', column]); return this; },
+    async range(from, to) { calls.push(['range', from, to]); return { data: rows, error: null }; }
+  };
+  globalThis.window = { sb: { from(table) { calls.push(['from', table]); return query; } } };
+  try {
+    assert.deepEqual(await listPublicVideos(), rows);
+    assert.deepEqual(calls[0], ['from', 'public_videos']);
+    assert.deepEqual(calls[2], ['order', 'created_at']);
+  } finally { delete globalThis.window; }
+});
