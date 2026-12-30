@@ -1,11 +1,11 @@
 import './afyalinks-images.css';
 
 const slides = [
-  'Afyalinks — Register for SHA in Minutes',
-  'Afyalinks — SHA Support, Anytime',
-  'Afyalinks — Check Your SHA Status',
-  'Afyalinks — Pay SHA Contributions Easily',
-  'Afyalinks — Your Health, Covered',
+  'Afyalink — Register for SHA in Minutes',
+  'Afyalink — SHA Support, Anytime',
+  'Afyalink — Check Your SHA Status',
+  'Afyalink — Pay SHA Contributions Easily',
+  'Afyalink — Your Health, Covered',
 ];
 
 const gate = document.getElementById('loginGate');
@@ -14,7 +14,7 @@ if (gate && track) mountCarousel(gate, track);
 
 function mountCarousel(gate, track) {
   const carousel = document.createElement('section'); carousel.className = 'afya-image-carousel';
-  carousel.setAttribute('aria-label', 'Afyalinks banners');
+  carousel.setAttribute('aria-label', 'Afyalink banners');
   const stage = document.createElement('div'); stage.className = 'afya-image-stage';
   const dots = document.createElement('div'); dots.className = 'afya-image-dots';
   const images = [], buttons = [];

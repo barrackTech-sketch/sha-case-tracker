@@ -1,0 +1,24 @@
+:root{--green:#0e777a;--brand-teal:#0e9a9a;--deep:#0b3d91;--mint:#e3f5f4}
+.brand-logo-link{display:inline-flex;align-items:center;justify-content:center;flex:none;text-decoration:none;background:white}
+.brand-logo-link img{display:block;width:auto;height:auto;max-width:100%;object-fit:contain}
+.brand-public-header{order:-2;display:flex;align-items:center;justify-content:flex-start;width:calc(100% + 48px);margin:-24px -24px 0;padding:12px 24px;background:#fff;box-shadow:0 3px 12px #0b3d9120;z-index:2}
+.brand-header-logo img{height:56px;width:auto;max-width:min(280px,55vw)}
+#loginGate:has(.brand-public-header){grid-template-columns:minmax(0,1fr);align-content:start;justify-items:center;gap:16px}
+.topbar{background:#fff;box-shadow:0 3px 12px #0b3d9112}
+.topbar .brand-header-logo img{height:56px;max-width:min(240px,38vw)}
+.brand-sidebar-logo img{width:165px;height:auto}
+.brand-login-logo img{width:min(240px,100%);height:auto}
+.brand-login-identity,.access-card:has(.brand-login-logo){text-align:center}
+.brand-login-identity{flex-direction:column}
+.access-card .brand-login-logo{margin:0 auto 14px}
+.about-brand-logo,.brand-contact-logo{display:block;width:min(260px,100%);height:auto;margin:0 auto}
+.brand-footer-logo{display:flex;margin:0 auto 8px;width:max-content}
+.brand-footer-logo img{width:150px}
+.about-services-heading .about-service-tagline{color:#ffe09a}
+.btn.primary,.access-card button,.public-nav-btn.active{background:#0b3d91;border-color:#0b3d91;color:#fff}
+.btn.primary:hover,.access-card button:hover{background:#092f70}
+.about-public h2,.about-public h3,.about-eyebrow{color:#0b3d91}
+.about-services-heading h2,.about-service-card h3,.about-station h3,.about-impact h3,.about-closing{color:#fff}
+.about-service-tick{background:#0e9a9a}
+@media(max-width:650px){.brand-public-header{width:calc(100% + 28px);margin:-14px -14px 0;padding:9px 14px}.brand-header-logo img{height:48px;max-width:min(220px,55vw)}.topbar .brand-header-logo img{height:48px;max-width:34vw}.brand-sidebar-logo img{width:145px}}
+

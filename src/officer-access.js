@@ -10,10 +10,10 @@ if (path === '/officer-access' && gate) {
   const questions = [
     ['What is our current station?', ['JOOTRH, Kisumu', 'Kenyatta National Hospital', 'Moi Teaching and Referral Hospital']],
     ['What does SHA stand for?', ['Social Health Authority', 'Society Health Association', 'Social Hospital Agency']],
-    ['What is the name of our organisation?', ['Afyalinks', 'Afya Bora', 'HealthLink Kenya']],
+    ['What is the name of our organisation?', ['Afyalink', 'Afya Bora', 'HealthLink Kenya']],
   ];
   const card = document.createElement('main'); card.className = 'access-card';
-  const label = document.createElement('div'); label.className = 'access-label'; label.textContent = 'Afyalinks';
+  const label = document.createElement('div'); label.className = 'access-label'; label.textContent = 'Afyalink';
   const title = document.createElement('h1'); title.textContent = 'Officer Access';
   const intro = document.createElement('p'); intro.textContent = 'Answer the questions to continue to officer login.';
   const form = document.createElement('form');

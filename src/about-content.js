@@ -1,9 +1,9 @@
 import './about-content.css';
 
 const fields = [
-  ['ngo_name', 'Organisation name', 'Afyalinks'],
+  ['ngo_name', 'Organisation name', 'Afyalink'],
   ['tagline', 'Tagline', 'Connecting Kenyans to Quality Healthcare'],
-  ['who_we_are', 'Who we are', 'Afyalinks is a community health support organisation helping Kenyans understand, register for, and benefit from the Social Health Authority (SHA). We walk with citizens step by step, from registration and adding dependants, to checking cover status and resolving hospital and payment challenges.'],
+  ['who_we_are', 'Who we are', 'Afyalink is a community health support organisation helping Kenyans understand, register for, and benefit from the Social Health Authority (SHA). We walk with citizens step by step, from registration and adding dependants, to checking cover status and resolving hospital and payment challenges.'],
   ['mission', 'Mission', 'To make healthcare access simple for every Kenyan by providing free guidance, digital support, and community outreach on SHA registration and benefits.'],
   ['vision', 'Vision', 'A Kenya where every citizen is covered, informed, and able to access quality healthcare without confusion or delay.'],
   ['what_we_do', 'What we do', 'Our trained officers assist citizens in person and online. We help with SHA registration, updating details, adding dependants, contribution guidance, and following up cases until they are resolved.'],
@@ -66,12 +66,12 @@ function posterViewer() {
 function renderPublic(container, row) {
   const section = el('section', 'about-public about-poster-layout');
   section.setAttribute('aria-label', 'About Us');
-  section.append(posterViewer());
+  const brand = el('img', 'about-brand-logo'); brand.src = '/afyalink-logo.png'; brand.alt = 'Afyalink'; section.append(brand, posterViewer());
   const heading = el('header', 'about-services-heading');
   heading.append(el('span', 'about-eyebrow', 'ABOUT US'),
     el('h2', '', 'Afyalink Services Now Available at JOOTRH'),
     el('p', 'about-service-subtitle', 'Convenient One-Stop Service Desk for Healthcare & Civil Registration'),
-    el('p', 'about-service-tagline', 'Together for Better Healthcare. Verify. Connect. Place.'));
+    el('p', 'about-service-tagline', 'Together for Better Healthcare.'));
   section.append(heading);
   const services = el('div', 'about-service-grid');
   serviceGroups.forEach(([title, entries], index) => {
@@ -84,7 +84,7 @@ function renderPublic(container, row) {
   section.append(services);
   if (text(row.who_we_are) || text(row.what_we_do) || lines(row.services).length) {
     const who = el('section', 'about-part about-who'); who.append(el('h3', '', 'Who We Are'));
-    if (text(row.ngo_name)) who.append(el('strong', 'about-org-name', text(row.ngo_name)));
+    if (text(row.ngo_name)) who.append(el('strong', 'about-org-name', text(row.ngo_name).replace(/\b(?:Afyalinks|AfyaLink)\b/g, 'Afyalink')));
     if (text(row.tagline)) who.append(el('p', 'about-tagline', text(row.tagline)));
     if (text(row.who_we_are)) who.append(el('p', '', text(row.who_we_are)));
     if (text(row.what_we_do) || lines(row.services).length) {
@@ -99,16 +99,16 @@ function renderPublic(container, row) {
   if (text(row.mission)) cards.append(block('Our Mission', text(row.mission), '◎'));
   if (text(row.vision)) cards.append(block('Our Vision', text(row.vision), '◉'));
   if (cards.children.length) section.append(cards);
-  const gallery = el('div', 'about-gallery'); gallery.setAttribute('aria-label', 'Afyalinks photo gallery');
+  const gallery = el('div', 'about-gallery'); gallery.setAttribute('aria-label', 'Afyalink photo gallery');
   ['Register for SHA in Minutes', 'SHA Support, Anytime', 'Check Your SHA Status'].forEach((label, index) => {
-    const image = el('img'); image.src = '/afyalinks-' + (index + 1) + '.jpg'; image.alt = 'Afyalinks - ' + label; image.loading = 'lazy'; image.decoding = 'async'; gallery.append(image);
+    const image = el('img'); image.src = '/afyalinks-' + (index + 1) + '.jpg'; image.alt = 'Afyalink - ' + label; image.loading = 'lazy'; image.decoding = 'async'; gallery.append(image);
   });
   section.append(gallery);
   const station = el('section', 'about-station');
   const pin = el('span', 'about-station-pin'); pin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
   const details = el('div', 'about-station-details');
   details.append(el('h3', '', 'Our Current Station'), el('p', 'about-station-name', text(row.location) || 'JOOTRH - Jaramogi Oginga Odinga Teaching and Referral Hospital, Kisumu'),
-    el('p', '', 'Visit our officers at ' + (text(row.location) || 'JOOTRH') + ' for free SHA registration and Afyalinks support.'));
+    el('p', '', 'Visit our officers at ' + (text(row.location) || 'JOOTRH') + ' for free SHA registration and Afyalink support.'));
   const directions = el('a', 'about-directions', 'Get Directions'); const maps = new URL('https://www.google.com/maps/search/');
   maps.searchParams.set('api', '1'); maps.searchParams.set('query', text(row.location) || 'JOOTRH Kisumu');
   directions.href = maps.href; directions.target = '_blank'; directions.rel = 'noopener noreferrer';
@@ -125,6 +125,7 @@ function renderPublic(container, row) {
     const valueNode = el(prefix ? 'a' : 'strong', '', value); if (prefix) valueNode.href = prefix + value;
     item.append(valueNode); contact.append(item);
   });
+  const footerLogo = el('img', 'brand-contact-logo'); footerLogo.src = '/afyalink-logo.png'; footerLogo.alt = 'Afyalink'; section.append(footerLogo);
   section.append(contact, el('p', 'about-closing', 'Linking You to Better Healthcare and Essential Services'));
   container.replaceChildren(section);
 }
