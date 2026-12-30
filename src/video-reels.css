@@ -45,3 +45,5 @@
 .pvm-progress{display:flex;align-items:center;gap:10px;font-size:12px}.pvm-progress[hidden]{display:none}.pvm-progress progress{flex:1;min-width:0;accent-color:#087b51}
 .pvm-message{margin:0;color:#087b51;font-size:13px;overflow-wrap:anywhere}.pvm-error{color:#b02c26}.pvm-list-item{padding:10px 0;border-bottom:1px solid #d5e5da;overflow-wrap:anywhere}.pvm-list-item button{flex:none}
 @media(prefers-color-scheme:dark){.public-video-manager{background:#172b24;color:#f1f8f3;border-color:#486554}.pvm-intro,.pvm-form small{color:#b8d0c0}.pvm-field input,.pvm-field textarea{background:#203a2e;color:#fff;border-color:#486554}.pvm-secondary{background:#284b39;color:#e7f5ed}.pvm-list-item{border-color:#345345}.pvm-message{color:#86e8a9}.pvm-error{color:#ffaaa2}}
+
+.reel-manual-play{position:absolute;z-index:1;border:1px solid #ffffff80;border-radius:24px;background:#102c25dc;color:white;padding:11px 18px;font:700 14px system-ui;cursor:pointer}.reel-manual-play[hidden]{display:none}

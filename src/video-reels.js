@@ -57,22 +57,25 @@ function updatePlayback(index) {
   });
   if (index >= 0 && videos[index]) {
     videos[index].muted = true;
-    videos[index].play().catch(() => {});
+    // Public playback starts only after an explicit tap.
   }
 }
 function makeSlide(item, index) {
   const slide = node('section', 'reel-slide'); slide.dataset.index = index;
   const video = node('video', 'reel-video'); video.src = item.src; video.muted = true; video.playsInline = true; video.loop = true; video.preload = 'metadata'; video.setAttribute('aria-label', item.title);
   videos.push(video);
-  const loading = node('div', 'reel-loading'); loading.setAttribute('role', 'status'); loading.append(node('span', 'reel-spinner'), node('span', '', 'Loading video'));
+  const loading = node('div', 'reel-loading'); loading.hidden = true; loading.setAttribute('role', 'status'); loading.append(node('span', 'reel-spinner'), node('span', '', 'Loading video'));
   video.onwaiting = () => { loading.hidden = false; };
-  video.onplaying = () => { loading.hidden = true; };
+  const playButton = node('button', 'reel-manual-play', '▶ Play video'); playButton.type = 'button';
+  playButton.onclick = () => { video.muted = false; video.play().catch(() => { loading.hidden = true; }); };
+  video.onplaying = () => { loading.hidden = true; playButton.hidden = true; };
+  video.onpause = () => { playButton.hidden = false; };
   video.onerror = () => { loading.replaceChildren(node('span', '', 'Video could not load. Please try again later.')); loading.hidden = false; };
   const sound = iconButton('sound', 'Unmute'); sound.classList.add('reel-sound');
   function updateSound() { sound.querySelector('.reel-action-label').textContent = video.muted ? 'Unmute' : 'Mute'; sound.setAttribute('aria-label', video.muted ? 'Unmute video' : 'Mute video'); }
   sound.onclick = () => { video.muted = !video.muted; updateSound(); };
   video.onvolumechange = updateSound;
-  video.onclick = () => { if (video.muted) { video.muted = false; video.play().catch(() => {}); } else if (video.paused) video.play().catch(() => {}); else video.pause(); };
+  video.onclick = () => { if (video.paused) { video.muted = false; video.play().catch(() => {}); } else video.pause(); };
   const shade = node('div', 'reel-shade');
   const details = node('div', 'reel-details'); details.append(node('h2', '', item.title), node('p', '', item.caption));
   const actions = node('div', 'reel-actions');
@@ -89,7 +92,7 @@ function makeSlide(item, index) {
   comment.onclick = () => openComments(item, refreshActions, video);
   share.onclick = () => shareVideo(item);
   refreshActions(); actions.append(like, comment, share, save);
-  slide.append(video, loading, shade, details, actions, sound); return slide;
+  slide.append(video, loading, playButton, shade, details, actions, sound); return slide;
 }
 async function shareVideo(item) {
   const url = new URL(location.href); url.hash = `videos/${encodeURIComponent(item.id)}`;
@@ -122,7 +125,7 @@ function openComments(item, refresh, video) {
     persist(); text.value = ''; render(); refresh();
   };
   form.append(name, text, submit); panel.append(header, list, form); render(); dialog.append(panel);
-  panel.addEventListener('close', () => { panel.remove(); if (dialog.open && videos[active] === video) video.play().catch(() => {}); });
+  panel.addEventListener('close', () => { panel.remove(); });
   panel.showModal();
 }
 function renderFeed(targetId) {
