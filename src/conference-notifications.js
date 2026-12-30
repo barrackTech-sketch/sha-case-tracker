@@ -1,9 +1,8 @@
 import './conference-notifications.css';
 
-const roomUrl = 'https://meet.jit.si/sha-citizen-support-officers-conference';
 const categories = ['General', 'Meeting', 'Urgent', 'Training', 'System'];
 const $ = id => document.getElementById(id);
-let conferenceFrame, pageVersion = 0;
+let conferenceTimer, conferenceVersion = 0, pageVersion = 0;
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -56,22 +55,77 @@ function mountPublicNotices() {
   const list = element('div', 'cn-list', 'Loading notifications…'); list.id = 'publicNotificationList';
   section.append(element('h2', '', 'Notifications'), list); track.append(section); loadPublicNotices();
 }
-function stopConference() { conferenceFrame?.remove(); conferenceFrame = null; }
+function stopConference() { clearInterval(conferenceTimer); conferenceTimer = null; ++conferenceVersion; }
 function renderConference(container) {
-  const intro = element('p', 'cn-muted', 'All officers join this same room. Turn on camera and mic after joining.');
-  const tools = element('div', 'cn-tools');
-  const join = element('button', 'cn-primary', 'Join conference'); join.type = 'button';
-  const leave = element('button', 'cn-secondary', 'Leave conference'); leave.type = 'button'; leave.disabled = true;
-  const link = element('a', 'cn-secondary', 'Open in new tab'); link.href = roomUrl; link.target = '_blank'; link.rel = 'noopener noreferrer';
-  const stage = element('div', 'cn-stage');
-  join.onclick = () => {
-    if (conferenceFrame) return;
-    conferenceFrame = element('iframe', 'cn-frame'); conferenceFrame.title = 'Officer conference'; conferenceFrame.src = roomUrl;
-    conferenceFrame.setAttribute('allow', 'camera; microphone; fullscreen; display-capture; autoplay'); conferenceFrame.allowFullscreen = true;
-    stage.replaceChildren(conferenceFrame); join.disabled = true; leave.disabled = false;
-  };
-  leave.onclick = () => { stopConference(); join.disabled = false; leave.disabled = true; };
-  tools.append(join, leave, link); container.replaceChildren(intro, tools, stage);
+  const version = conferenceVersion;
+  const summary = element('section', 'cn-room-summary');
+  const roomTitle = element('h3', '', 'Loading conference…');
+  const byline = element('p', 'cn-muted');
+  const join = element('a', 'cn-primary cn-join', 'Join Conference'); join.target = '_blank'; join.rel = 'noopener noreferrer'; join.hidden = true;
+  const empty = element('p', 'cn-muted', 'No conference link yet. Create a meeting and paste the link below.'); empty.hidden = true;
+  summary.append(roomTitle, byline, join, empty);
+  const help = element('p', 'cn-muted', 'To start: open meet.google.com, tap New meeting, copy the link, paste it here, then all officers tap Join Conference.');
+  const create = element('a', 'cn-secondary', 'Create Google Meet'); create.href = 'https://meet.google.com/new'; create.target = '_blank'; create.rel = 'noopener noreferrer';
+  const form = element('form', 'cn-form');
+  function field(label, input) { const wrap = element('label', 'cn-field'); wrap.append(element('span', '', label), input); return wrap; }
+  const title = element('input'); title.required = true; title.maxLength = 180; title.placeholder = 'Meeting title';
+  const url = element('input'); url.type = 'url'; url.required = true; url.placeholder = 'Paste Google Meet or Zoom link';
+  const save = element('button', 'cn-primary', 'Save conference link'); save.type = 'submit'; save.disabled = true;
+  const clear = element('button', 'cn-secondary', 'Clear link'); clear.type = 'button'; clear.disabled = true;
+  const tools = element('div', 'cn-tools'); tools.append(save, clear);
+  const feedback = element('p', 'cn-feedback'); feedback.setAttribute('role', 'status');
+  form.append(field('Meeting title', title), field('Meeting link', url), tools, feedback);
+  container.replaceChildren(summary, help, create, form);
+  let dirty = false, saving = false, request = 0, loaded = false;
+  form.addEventListener('input', () => { dirty = true; });
+  function inform(message, failed = false) { feedback.textContent = message; feedback.classList.toggle('cn-error', failed); }
+  function validLink(value) {
+    try { const parsed = new URL(value); return ['https:', 'http:'].includes(parsed.protocol) ? parsed.href : ''; }
+    catch { return ''; }
+  }
+  function current() { return version === conferenceVersion && currentPage('Conference'); }
+  async function load() {
+    if (!current() || saving) return;
+    const sequence = ++request;
+    try {
+      const sb = await client();
+      const { data: row, error } = await sb.from('conference_room').select('id,meeting_url,title,updated_by_name,updated_at').eq('id', 1).maybeSingle();
+      if (error) throw error;
+      if (!row) throw Error('Conference room record was not found.');
+      if (!current() || sequence !== request) return;
+      loaded = true; roomTitle.textContent = row.title || 'Officer Conference';
+      byline.textContent = [row.updated_by_name ? 'Updated by ' + row.updated_by_name : '', row.updated_at ? dateLabel(row.updated_at) : ''].filter(Boolean).join(' · ');
+      const meetingLink = validLink(row.meeting_url || '');
+      join.hidden = !meetingLink; empty.hidden = Boolean(row.meeting_url);
+      if (meetingLink) join.href = meetingLink; else join.removeAttribute('href');
+      if (row.meeting_url && !meetingLink) inform('The saved meeting link is invalid. Replace it with a web link.', true);
+      if (!dirty) { title.value = row.title || ''; url.value = row.meeting_url || ''; }
+      save.disabled = false; clear.disabled = !row.meeting_url;
+    } catch (error) {
+      if (!current() || sequence !== request) return;
+      if (!loaded) roomTitle.textContent = 'Conference unavailable';
+      inform(error.message || 'Conference link could not be loaded.', true);
+    }
+  }
+  async function write(clearLink) {
+    if (saving || !loaded) return;
+    const link = validLink(url.value.trim());
+    if (!clearLink && (!title.value.trim() || !link)) { inform('Enter a meeting title and a valid web link.', true); return; }
+    if (clearLink && !window.confirm('Clear the shared conference link?')) return;
+    saving = true; ++request; save.disabled = true; clear.disabled = true; inform(clearLink ? 'Clearing link…' : 'Saving link…');
+    try {
+      const author = await officerIdentity();
+      const changes = { meeting_url: clearLink ? null : link, updated_by_name: author.name, updated_at: new Date().toISOString() };
+      if (!clearLink) changes.title = title.value.trim();
+      const { data, error } = await author.sb.from('conference_room').update(changes).eq('id', 1).select('id').maybeSingle();
+      if (error || !data) throw error || Error('Conference room record could not be updated.');
+      dirty = false; inform(clearLink ? 'Conference link cleared.' : 'Conference link saved.');
+    } catch (error) { inform(error.message || 'Conference link could not be saved.', true); }
+    finally { saving = false; if (current()) { save.disabled = false; await load(); } }
+  }
+  form.onsubmit = event => { event.preventDefault(); write(false); };
+  clear.onclick = () => write(true);
+  load(); conferenceTimer = setInterval(load, 30000);
 }
 async function officerIdentity() {
   const sb = await client(); const { data, error } = await sb.auth.getUser();
