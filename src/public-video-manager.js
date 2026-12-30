@@ -20,11 +20,11 @@ export async function getVideoClient() {
   return window.sb;
 }
 
-export async function listPublicVideos() {
+export async function listPublicVideos({ includeOptionalFields = false } = {}) {
   const sb = await getVideoClient();
   const rows = [];
   for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await sb.from('public_videos').select(columns).order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 999);
+    const { data, error } = await sb.from('public_videos').select(includeOptionalFields ? '*' : columns).order('created_at', { ascending: false }).order('id', { ascending: false }).range(offset, offset + 999);
     if (error) throw error;
     rows.push(...(data || []));
     if ((data || []).length < 1000) return rows;
