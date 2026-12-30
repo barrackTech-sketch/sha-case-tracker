@@ -10,6 +10,7 @@ const fields = [
   ['services', 'Services', 'SHA registration assistance\nAdding and updating dependants\nChecking SHA cover status\nContribution payment guidance\nHospital and claims follow-up\nCommunity health education', 'One service per line'],
   ['impact_stats', 'Impact statistics', '5,000+ | Citizens Assisted\n47 | Counties Reached\n100% | Free Guidance', 'One per line: Number | Label'],
   ['phone', 'Phone', ''],
+  ['phone2', 'Phone 2', ''],
   ['email', 'Email', ''],
   ['location', 'Current Station / Location', ''],
 ];
@@ -112,7 +113,12 @@ function renderPublic(container, row) {
   const directions = el('a', 'about-directions', 'Get Directions'); const maps = new URL('https://www.google.com/maps/search/');
   maps.searchParams.set('api', '1'); maps.searchParams.set('query', text(row.location) || 'JOOTRH Kisumu');
   directions.href = maps.href; directions.target = '_blank'; directions.rel = 'noopener noreferrer';
-  station.append(pin, details, directions); section.append(station);
+  const stationPhones = el('div', 'about-station-phones');
+  [[text(row.phone) || '0743162843', 'Operation Line 1'], [text(row.phone2), 'Operation Line 2']].forEach(([value, label]) => {
+    if (!value) return;
+    const link = el('a', '', label + ': ' + value); link.href = 'tel:' + value.replace(/[^+\d]/g, ''); stationPhones.append(link);
+  });
+  station.append(pin, details, directions, stationPhones); section.append(station);
   const stats = lines(row.impact_stats).map(line => { const split = line.indexOf('|'); return split > 0 ? [line.slice(0, split).trim(), line.slice(split + 1).trim()] : null; }).filter(pair => pair && pair[0] && pair[1]);
   if (stats.length) {
     const strip = el('section', 'about-impact'); strip.append(el('h3', '', 'Our Impact')); const grid = el('div', 'about-stat-grid');
@@ -120,7 +126,9 @@ function renderPublic(container, row) {
     strip.append(grid); section.append(strip);
   }
   const contact = el('section', 'about-contact-strip');
-  [['Operating Hours', '24/7', ''], ['Email Us', text(row.email) || 'contact@afyalinks.org', 'mailto:'], ['Operation Line', text(row.phone) || '0743162843', 'tel:']].forEach(([label, value, prefix]) => {
+  const contacts = [['Operating Hours', '24/7', ''], ['Email Us', text(row.email) || 'contact@afyalinks.org', 'mailto:'], ['Operation Line 1', text(row.phone) || '0743162843', 'tel:']];
+  if (text(row.phone2)) contacts.push(['Operation Line 2', text(row.phone2), 'tel:']);
+  contacts.forEach(([label, value, prefix]) => {
     const item = el('div'); item.append(el('small', '', label));
     const valueNode = el(prefix ? 'a' : 'strong', '', value); if (prefix) valueNode.href = prefix + value;
     item.append(valueNode); contact.append(item);
@@ -160,7 +168,7 @@ export async function renderAboutEditor() {
       const input = el(multiline ? 'textarea' : 'input');
       if (multiline) input.rows = 4;
       else if (key === 'email') input.type = 'email';
-      else if (key === 'phone') input.type = 'tel';
+      else if (key === 'phone' || key === 'phone2') input.type = 'tel';
       input.name = key; input.value = text(data[key]) || fallback; inputs[key] = input; wrap.append(input);
       if (hint) wrap.append(el('small', '', hint));
       form.append(wrap);

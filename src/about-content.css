@@ -96,3 +96,8 @@
 .about-contact-strip a,.about-contact-strip strong{color:#ffe09a;font-size:16px;font-weight:800}
 .about-closing{background:#103c60;color:white;text-align:center;padding:16px;border-radius:12px;border-bottom:4px solid #d6aa46;font-weight:800;font-size:clamp(16px,2.5vw,22px)}
 @media(max-width:650px){.about-service-grid,.about-contact-strip{grid-template-columns:1fr}.about-service-grid{gap:12px}.about-contact-strip{gap:12px}.about-contact-strip div+div{border-top:1px solid #ffffff40;padding-top:10px}}
+
+.about-contact-strip{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+.about-station-phones{display:flex;flex-wrap:wrap;gap:8px 16px;flex-basis:100%}
+.about-station-phones a{color:#fff;font-weight:700;text-decoration:underline;text-underline-offset:3px}
+@media(max-width:650px){.about-contact-strip{grid-template-columns:1fr}}

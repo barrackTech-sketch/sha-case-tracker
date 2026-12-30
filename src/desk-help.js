@@ -70,9 +70,26 @@ function mountPublic() {
     finally { submit.disabled = false; }
   };
   request.append(form); const notices = $('publicNotifications'); if (notices) notices.after(request); else home.prepend(request);
-  const chat = el('a', 'dh-whatsapp', 'WhatsApp'); chat.href = whatsapp('254743162843'); chat.target = '_blank'; chat.rel = 'noopener noreferrer'; chat.setAttribute('aria-label', 'Chat on WhatsApp');
-  document.body.append(chat);
-  client().then(async sb => { const { data } = await sb.from('about_content').select('phone').eq('id', 1).maybeSingle(); const phone = phone254(data?.phone); if (phone) chat.href = whatsapp(phone); }).catch(() => {});
+  const chat = el('button', 'dh-whatsapp', 'WhatsApp'); chat.type = 'button'; chat.setAttribute('aria-label', 'Choose a WhatsApp line');
+  const popup = el('dialog', 'dh-chat-dialog'); popup.setAttribute('aria-label', 'Choose a WhatsApp line');
+  const title = el('h2', '', 'Chat on WhatsApp'); const choices = el('div', 'dh-chat-choices');
+  const close = el('button', 'btn', 'Close'); close.type = 'button'; close.onclick = () => popup.close();
+  function showLines(first, second) {
+    choices.replaceChildren();
+    [[first, '0743162843'], [second, '']].forEach(([number, fallback]) => {
+      const display = number || fallback, normalized = phone254(display);
+      if (!normalized) return;
+      const link = el('a', '', 'Chat on ' + display); link.href = whatsapp(normalized); link.target = '_blank'; link.rel = 'noopener noreferrer'; link.onclick = () => popup.close(); choices.append(link);
+    });
+  }
+  showLines('', '');
+  popup.append(title, choices, close); document.body.append(chat, popup);
+  chat.onclick = () => popup.showModal();
+  popup.addEventListener('click', event => { if (event.target === popup) popup.close(); });
+  client().then(async sb => {
+    const { data, error } = await sb.from('about_content').select('phone,phone2').eq('id', 1).maybeSingle();
+    if (!error) showLines(data?.phone || '', data?.phone2 || '');
+  }).catch(() => {});
 }
 export async function renderDeskStatus() {
   const container = officerContainer('Desk Status'); if (!container) return;

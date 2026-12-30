@@ -20,3 +20,13 @@ body:has(#appLayout:not([hidden])) .dh-whatsapp{display:none!important}
 @media(max-width:650px){#loginGate .brand-public-header{margin-top:-14px}.dh-request{padding:13px}.dh-whatsapp{padding:10px 13px;font-size:12px}}
 @media print{.dh-whatsapp{display:none!important}}
 
+
+.dh-whatsapp{border:0;cursor:pointer}
+.dh-chat-dialog{position:fixed;inset:auto 14px 68px auto;margin:0;width:min(320px,calc(100% - 28px));border:1px solid #c7dfd0;border-radius:14px;padding:16px;background:#fff;color:#173b29;box-shadow:0 12px 36px #153e2733}
+.dh-chat-dialog::backdrop{background:#10251d38}
+.dh-chat-dialog h2{font-size:17px;margin:0 0 12px;color:#164b34}
+.dh-chat-choices{display:grid;gap:8px;margin-bottom:12px}
+.dh-chat-choices a{padding:10px;border-radius:8px;background:#e7f5eb;color:#126034;font-weight:700;text-decoration:none}
+.dh-chat-choices a:hover,.dh-chat-choices a:focus-visible{background:#d1ebd9}
+body:has(#appLayout:not([hidden])) .dh-chat-dialog{display:none}
+@media print{.dh-chat-dialog{display:none!important}}
