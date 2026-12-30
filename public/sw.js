@@ -1,4 +1,4 @@
-const CACHE = 'afyalink-public-v1';
+const CACHE = 'afyalink-public-v2';
 const SHELL = ['/', '/manifest.json', '/case-videos.js', '/case-reels.js', '/afyalink-logo.png', '/afyalink-icon-32.png', '/afyalink-icon-180.png', '/afyalink-icon-192.png', '/afyalink-icon-512.png', '/about-jootrh.jpg', ...[1,2,3,4,5].map(n => '/afyalinks-' + n + '.jpg')];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {

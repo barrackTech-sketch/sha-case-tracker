@@ -37,25 +37,30 @@ function mountChecklist() {
   });
   section.append(accordion); request.after(section);
 }
+let promptEvent = null;
+window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); promptEvent = event; });
+window.addEventListener('appinstalled', () => { promptEvent = null; });
+function showInstallInstructions() {
+  const dialog = el('dialog', 'install-instructions'); dialog.setAttribute('aria-label', 'Install Afyalink');
+  dialog.append(el('h2', '', 'Install Afyalink App'),
+    el('p', '', 'Android Chrome: tap the 3 dots menu, then “Add to Home screen” or “Install app”.'),
+    el('p', '', 'iPhone Safari: tap Share, then “Add to Home Screen”.'));
+  const close = el('button', 'btn primary', 'Close'); close.type = 'button'; close.onclick = () => dialog.close(); dialog.append(close); document.body.append(dialog);
+  dialog.addEventListener('close', () => dialog.remove(), { once: true }); dialog.showModal();
+}
 function mountInstall() {
-  const footer = document.querySelector('.public-access-footer'); if (!footer) return;
-  const button = el('button', 'install-app', 'Install Afyalink App'); button.type = 'button'; footer.prepend(button);
-  let promptEvent = null;
-  const standalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
-  function update() { button.hidden = standalone(); }
-  window.addEventListener('beforeinstallprompt', event => { event.preventDefault(); promptEvent = event; update(); });
-  window.addEventListener('appinstalled', () => { promptEvent = null; button.hidden = true; });
-  matchMedia('(display-mode: standalone)').addEventListener('change', update); update();
-  button.onclick = async () => {
-    if (promptEvent) { const event = promptEvent; promptEvent = null; await event.prompt(); await event.userChoice; update(); return; }
-    const dialog = el('dialog', 'install-instructions'); dialog.setAttribute('aria-label', 'Install Afyalink');
-    const ios = /iPad|iPhone|iPod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    dialog.append(el('h2', '', 'Install Afyalink App'), el('p', '', ios ? 'Tap Share, then Add to Home Screen.' : 'Open your browser menu and choose Install app or Add to Home Screen.'));
-    const close = el('button', 'btn primary', 'Close'); close.type = 'button'; close.onclick = () => dialog.close(); dialog.append(close); document.body.append(dialog);
-    dialog.addEventListener('close', () => dialog.remove(), { once: true }); dialog.showModal();
-  };
+  document.addEventListener('click', async event => {
+    if (!event.target.closest('.public-access-footer .install-app')) return;
+    if (promptEvent) {
+      const eventToPrompt = promptEvent; promptEvent = null;
+      try { await eventToPrompt.prompt(); await eventToPrompt.userChoice; return; }
+      catch { /* Fall back to manual installation instructions. */ }
+    }
+    showInstallInstructions();
+  });
 }
 mountChecklist(); mountInstall();
 if ('serviceWorker' in navigator && window.isSecureContext) {
-  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  const register = () => navigator.serviceWorker.register('/sw.js').catch(error => console.warn('Afyalink service worker registration failed:', error.message));
+  if (document.readyState === 'complete') register(); else window.addEventListener('load', register, { once: true });
 }

@@ -145,7 +145,8 @@ async function mountPublic() {
   const notices = $('publicNotifications'); if (notices) notices.after(container); else home.append(container);
   const footer = el('footer', 'public-access-footer');
   const access = el('a', '', 'Officer Access'); access.href = '/officer-access';
-  footer.append(access); home.append(footer);
+  const install = el('button', 'install-app', 'Install Afyalink App'); install.type = 'button';
+  footer.append(install, access); home.append(footer);
   renderPublic(container, {}); container.hidden = false;
   try {
     const { data } = await loadContent();
