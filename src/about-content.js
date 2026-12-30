@@ -133,6 +133,8 @@ function renderPublic(container, row) {
     const valueNode = el(prefix ? 'a' : 'strong', '', value); if (prefix) valueNode.href = prefix + value;
     item.append(valueNode); contact.append(item);
   });
+  const partners = el('section', 'partner-strip'); partners.append(el('h3', '', 'Our Partners'));
+  ['JOOTRH','Social Health Authority (SHA)','Registrar of Persons','Civil Registration Services'].forEach(name => partners.append(el('span', '', name))); section.append(partners);
   const footerLogo = el('img', 'brand-contact-logo'); footerLogo.src = '/afyalink-logo.png'; footerLogo.alt = 'Afyalink'; section.append(footerLogo);
   section.append(contact, el('p', 'about-closing', 'Linking You to Better Healthcare and Essential Services'));
   container.replaceChildren(section);

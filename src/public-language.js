@@ -1,6 +1,9 @@
 import './public-language.css';
 
 const sw = {
+  'Book an Appointment':'Weka Miadi','Preferred Date':'Tarehe Unayopendelea','Preferred Time':'Muda Unaopendelea',
+  'Appointment received. We will call you to confirm.':'Miadi imepokelewa. Tutakupigia simu kuthibitisha.',
+  'Select a time':'Chagua muda','Submitting appointment.':'Inatuma miadi.','Gallery':'Matunzio','Our Partners':'Washirika Wetu',
   "How do I register for SHA?": "Ninawezaje kujisajili kwa SHA?",
   "Come to our desk at JOOTRH with your National ID and phone, or submit Request Help and we will call you.": "Kuja dawati letu JOOTRH na kitambulisho chako na simu, au tuma Omba Msaada tutakupigia.",
   "Can I add my children to SHA?": "Ninaweza kuwaongeza watoto wangu kwa SHA?",
@@ -66,7 +69,7 @@ const sw = {
   'Chat on':'Sogea na','Close':'Funga','Tap Share, then Add to Home Screen.':'Gusa Shiriki, kisha Ongeza kwenye Skrini ya Nyumbani.',
 };
 const original = new WeakMap();
-const skipped = '.cn-notice,.story-card,.public-video-card h2,.public-video-card p,.about-who p,.about-who strong,.about-block p,.about-more p,.about-more li,.about-station-details p,.about-station-phones,.about-stat-grid,.about-contact-strip a,.about-contact-strip strong,.about-org-name,script,style';
+const skipped = '.cn-notice,.story-card,.public-video-card h2,.public-video-card p,.about-who p,.about-who strong,.about-block p,.about-more p,.about-more li,.about-station-details p,.about-station-phones,.about-stat-grid,.about-contact-strip a,.about-contact-strip strong,.about-org-name,.gallery-caption,script,style';
 const root = document.getElementById('loginGate');
 let lang = 'en'; try { lang = localStorage.getItem('afyalink-language') === 'sw' ? 'sw' : 'en'; } catch {}
 function translated(base) {
