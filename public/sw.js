@@ -1,4 +1,4 @@
-const CACHE = 'afyalink-public-v2';
+const CACHE = 'afyalink-public-v3';
 const SHELL = ['/', '/manifest.json', '/case-videos.js', '/case-reels.js', '/afyalink-logo.png', '/afyalink-icon-32.png', '/afyalink-icon-180.png', '/afyalink-icon-192.png', '/afyalink-icon-512.png', '/about-jootrh.jpg', ...[1,2,3,4,5].map(n => '/afyalinks-' + n + '.jpg')];
 self.addEventListener('install', event => {
   event.waitUntil((async () => {
@@ -19,7 +19,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   const request = event.request, url = new URL(request.url);
   if (request.method !== 'GET' || url.origin !== self.location.origin) return;
-  if (request.mode === 'navigate' && url.pathname === '/') {
+  if (request.mode === 'navigate' && ['/', '/portal'].includes(url.pathname)) {
     event.respondWith(fetch(request).then(async response => {
       if (response.ok) (await caches.open(CACHE)).put('/', response.clone());
       return response;

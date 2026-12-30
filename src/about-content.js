@@ -1,4 +1,5 @@
 import './about-content.css';
+import { setPortalLink } from './portal-links.js';
 
 const fields = [
   ['ngo_name', 'Organisation name', 'Afyalink'],
@@ -112,7 +113,7 @@ function renderPublic(container, row) {
     el('p', '', 'Visit our officers at ' + (text(row.location) || 'JOOTRH') + ' for free SHA registration and Afyalink support.'));
   const directions = el('a', 'about-directions', 'Get Directions'); const maps = new URL('https://www.google.com/maps/search/');
   maps.searchParams.set('api', '1'); maps.searchParams.set('query', text(row.location) || 'JOOTRH Kisumu');
-  directions.href = maps.href; directions.target = '_blank'; directions.rel = 'noopener noreferrer';
+  setPortalLink(directions, 'Google Maps - Directions', maps.href);
   const stationPhones = el('div', 'about-station-phones');
   [[text(row.phone) || '0743162843', 'Operation Line 1'], [text(row.phone2), 'Operation Line 2']].forEach(([value, label]) => {
     if (!value) return;

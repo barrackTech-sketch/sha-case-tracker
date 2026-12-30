@@ -1,4 +1,5 @@
 import './conference-notifications.css';
+import { setPortalLink } from './portal-links.js';
 
 const categories = ['General', 'Meeting', 'Urgent', 'Training', 'System'];
 const $ = id => document.getElementById(id);
@@ -61,11 +62,11 @@ function renderConference(container) {
   const summary = element('section', 'cn-room-summary');
   const roomTitle = element('h3', '', 'Loading conference…');
   const byline = element('p', 'cn-muted');
-  const join = element('a', 'cn-primary cn-join', 'Join Conference'); join.target = '_blank'; join.rel = 'noopener noreferrer'; join.hidden = true;
+  const join = element('a', 'cn-primary cn-join', 'Join Conference'); join.hidden = true;
   const empty = element('p', 'cn-muted', 'No conference link yet. Create a meeting and paste the link below.'); empty.hidden = true;
   summary.append(roomTitle, byline, join, empty);
   const help = element('p', 'cn-muted', 'To start: open meet.google.com, tap New meeting, copy the link, paste it here, then all officers tap Join Conference.');
-  const create = element('a', 'cn-secondary', 'Create Google Meet'); create.href = 'https://meet.google.com/new'; create.target = '_blank'; create.rel = 'noopener noreferrer';
+  const create = element('a', 'cn-secondary', 'Create Google Meet'); setPortalLink(create, 'Google Meet', 'https://meet.google.com/new');
   const form = element('form', 'cn-form');
   function field(label, input) { const wrap = element('label', 'cn-field'); wrap.append(element('span', '', label), input); return wrap; }
   const title = element('input'); title.required = true; title.maxLength = 180; title.placeholder = 'Meeting title';
@@ -97,7 +98,7 @@ function renderConference(container) {
       byline.textContent = [row.updated_by_name ? 'Updated by ' + row.updated_by_name : '', row.updated_at ? dateLabel(row.updated_at) : ''].filter(Boolean).join(' · ');
       const meetingLink = validLink(row.meeting_url || '');
       join.hidden = !meetingLink; empty.hidden = Boolean(row.meeting_url);
-      if (meetingLink) join.href = meetingLink; else join.removeAttribute('href');
+      if (meetingLink) setPortalLink(join, row.title || 'Conference', meetingLink); else join.removeAttribute('href');
       if (row.meeting_url && !meetingLink) inform('The saved meeting link is invalid. Replace it with a web link.', true);
       if (!dirty) { title.value = row.title || ''; url.value = row.meeting_url || ''; }
       save.disabled = false; clear.disabled = !row.meeting_url;
