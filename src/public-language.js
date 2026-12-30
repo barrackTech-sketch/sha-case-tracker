@@ -1,6 +1,8 @@
 import './public-language.css';
 
 const sw = {
+  'Work With Us':'Fanya Kazi Nasi','Join the Afyalink Team':'Jiunge na Timu ya Afyalink',
+  'Apply Now':'Tuma Maombi','Track My Application':'Fuatilia Maombi Yangu','Apply for this Position':'Tuma Maombi ya Nafasi Hii',
   'Book an Appointment':'Weka Miadi','Preferred Date':'Tarehe Unayopendelea','Preferred Time':'Muda Unaopendelea',
   'Appointment received. We will call you to confirm.':'Miadi imepokelewa. Tutakupigia simu kuthibitisha.',
   'Select a time':'Chagua muda','Submitting appointment.':'Inatuma miadi.','Gallery':'Matunzio','Our Partners':'Washirika Wetu',
