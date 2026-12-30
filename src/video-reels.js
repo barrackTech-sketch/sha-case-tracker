@@ -1,4 +1,5 @@
 import './video-reels.css';
+import { listPublicVideos, mountPublicVideoManager } from './public-video-manager.js';
 
 // Replace these sample entries with your own video URLs. The sample uses the
 // same CC0 flower clip at different timestamps and requires an internet connection.
@@ -39,7 +40,7 @@ function iconButton(action, label) {
   const icon = node('span', 'reel-icon'); icon.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${icons[action]}</svg>`;
   const caption = node('span', 'reel-action-label', label); button.append(icon, caption); return button;
 }
-let dialog, scroll, observer, videos = [], active = -1, savedOnly = false, toastTimer;
+let dialog, scroll, observer, videos = [], feedItems = [], active = -1, savedOnly = false, toastTimer, loadVersion = 0;
 function notify(message) {
   if (!dialog?.open) return;
   let toast = dialog.querySelector('.reel-toast');
@@ -66,7 +67,7 @@ function makeSlide(item, index) {
   const loading = node('div', 'reel-loading'); loading.setAttribute('role', 'status'); loading.append(node('span', 'reel-spinner'), node('span', '', 'Loading video'));
   video.onwaiting = () => { loading.hidden = false; };
   video.onplaying = () => { loading.hidden = true; };
-  video.onerror = () => { loading.replaceChildren(node('span', '', 'Video could not load. Check the sample URL.')); loading.hidden = false; };
+  video.onerror = () => { loading.replaceChildren(node('span', '', 'Video could not load. Please try again later.')); loading.hidden = false; };
   const sound = iconButton('sound', 'Unmute'); sound.classList.add('reel-sound');
   function updateSound() { sound.querySelector('.reel-action-label').textContent = video.muted ? 'Unmute' : 'Mute'; sound.setAttribute('aria-label', video.muted ? 'Unmute video' : 'Mute video'); }
   sound.onclick = () => { video.muted = !video.muted; updateSound(); };
@@ -126,7 +127,7 @@ function openComments(item, refresh, video) {
 }
 function renderFeed(targetId) {
   observer?.disconnect(); updatePlayback(-1); videos = []; active = -1; scroll.replaceChildren();
-  const items = savedOnly ? sampleVideos.filter(item => state.saved.includes(item.id)) : sampleVideos;
+  const items = savedOnly ? feedItems.filter(item => state.saved.includes(item.id)) : feedItems;
   if (!items.length) { scroll.append(node('div', 'reel-empty', 'No saved videos yet. Save a video to see it here.')); return; }
   items.forEach((item, index) => scroll.append(makeSlide(item, index)));
   observer = new IntersectionObserver(entries => {
@@ -137,6 +138,26 @@ function renderFeed(targetId) {
   [...scroll.children].forEach(slide => observer.observe(slide));
   const targetIndex = items.findIndex(item => item.id === targetId);
   if (targetIndex > 0) scroll.children[targetIndex].scrollIntoView({ block: 'start' });
+}
+async function loadFeed(targetId) {
+  if (!dialog?.open) return;
+  const version = ++loadVersion;
+  observer?.disconnect(); updatePlayback(-1); videos = [];
+  scroll.replaceChildren(node('div', 'reel-empty', 'Loading public videos…'));
+  try {
+    const rows = await listPublicVideos();
+    if (!dialog?.open || version !== loadVersion) return;
+    feedItems = rows.length ? rows.filter(row => row.video_url).map(row => ({
+      id: 'public-' + row.id, title: row.title || 'Public video', caption: row.caption || '', src: row.video_url,
+    })) : sampleVideos;
+    renderFeed(targetId);
+  } catch (error) {
+    if (!dialog?.open || version !== loadVersion) return;
+    const errorBox = node('div', 'reel-empty');
+    const retry = node('button', 'reels-header-button', 'Retry'); retry.type = 'button'; retry.onclick = () => loadFeed(targetId);
+    errorBox.append(node('p', '', 'Public videos could not be loaded. ' + (error.message || 'Please try again.')), retry);
+    scroll.replaceChildren(errorBox);
+  }
 }
 function closeFeed() { if (dialog?.open) dialog.close(); }
 function openFeed(targetId) {
@@ -150,10 +171,10 @@ function openFeed(targetId) {
   saved.onclick = () => { savedOnly = !savedOnly; saved.setAttribute('aria-pressed', String(savedOnly)); saved.textContent = savedOnly ? 'All videos' : 'Saved'; renderFeed(); };
   header.append(close, title, saved); scroll = node('main', 'reels-scroll'); dialog.append(header, scroll); document.body.append(dialog);
   dialog.addEventListener('close', () => {
-    observer?.disconnect(); videos.forEach(video => video.pause()); videos = []; active = -1; dialog.remove();
+    ++loadVersion; observer?.disconnect(); videos.forEach(video => video.pause()); videos = []; active = -1; dialog.remove();
     if (location.hash.startsWith('#videos')) history.replaceState(null, '', location.pathname + location.search);
   }, { once: true });
-  dialog.showModal(); renderFeed(targetId);
+  dialog.showModal(); loadFeed(targetId);
 }
 function syncHash() {
   const match = location.hash.match(/^#videos(?:\/(.*))?$/);
@@ -171,4 +192,5 @@ if (sidebarNav) {
 }
 window.addEventListener('hashchange', syncHash);
 window.addEventListener('storage', event => { if (event.key === storageKey) { state = readState(); if (dialog?.open) renderFeed(); } });
+mountPublicVideoManager(() => { if (dialog?.open) loadFeed(feedItems[active]?.id); });
 syncHash();

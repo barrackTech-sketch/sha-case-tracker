@@ -36,3 +36,12 @@
 @media(max-width:520px){.public-nav:has(.reels-nav-link){grid-template-columns:repeat(2,minmax(0,1fr))}.reels-header{height:54px;padding:0 9px}.reels-scroll{height:calc(100% - 54px)}.reel-details{left:12px;right:78px}.reel-actions{right:5px;gap:9px}}
 @media(prefers-color-scheme:dark){.reels-comments{background:#172b24;color:#f1f8f3}.reel-comment,.reel-comment-empty{border-color:#345345}.reel-comment-form input,.reel-comment-form textarea{background:#203a2e;color:#fff;border-color:#486554}.reel-panel-close{background:#284b39;color:#e7f5ed;border-color:#486554}}
 @media(prefers-reduced-motion:reduce){.reel-spinner{animation:none}}
+.public-video-manager{box-sizing:border-box;width:min(540px,calc(100% - 24px));max-height:90dvh;overflow:auto;border:1px solid #d2e5d8;border-radius:18px;padding:20px;background:#fff;color:#173433;font-family:Manrope,system-ui,sans-serif}
+.public-video-manager::backdrop{background:#10251cb3}
+.pvm-header,.pvm-list-item{display:flex;align-items:center;justify-content:space-between;gap:12px}.pvm-header h2{margin:0;font-size:21px}.pvm-intro,.pvm-form small{color:#526b5b;font-size:13px;line-height:1.5}
+.pvm-form,.pvm-field,.pvm-list{display:grid;gap:9px}.pvm-form{gap:13px;margin:18px 0 24px}.pvm-field{font-size:13px;font-weight:700;gap:5px}
+.pvm-field input,.pvm-field textarea{box-sizing:border-box;width:100%;min-width:0;border:1px solid #b9d3c2;border-radius:9px;padding:10px;background:#fff;color:#173433;font:15px system-ui}.pvm-field textarea{min-height:76px;resize:vertical}
+.pvm-primary,.pvm-secondary{border:0;border-radius:9px;padding:10px 14px;font:700 13px system-ui;cursor:pointer}.pvm-primary{background:#087b51;color:white}.pvm-secondary{background:#e6f3e9;color:#07583e}.pvm-primary:disabled,.pvm-secondary:disabled{opacity:.6;cursor:wait}
+.pvm-progress{display:flex;align-items:center;gap:10px;font-size:12px}.pvm-progress[hidden]{display:none}.pvm-progress progress{flex:1;min-width:0;accent-color:#087b51}
+.pvm-message{margin:0;color:#087b51;font-size:13px;overflow-wrap:anywhere}.pvm-error{color:#b02c26}.pvm-list-item{padding:10px 0;border-bottom:1px solid #d5e5da;overflow-wrap:anywhere}.pvm-list-item button{flex:none}
+@media(prefers-color-scheme:dark){.public-video-manager{background:#172b24;color:#f1f8f3;border-color:#486554}.pvm-intro,.pvm-form small{color:#b8d0c0}.pvm-field input,.pvm-field textarea{background:#203a2e;color:#fff;border-color:#486554}.pvm-secondary{background:#284b39;color:#e7f5ed}.pvm-list-item{border-color:#345345}.pvm-message{color:#86e8a9}.pvm-error{color:#ffaaa2}}
