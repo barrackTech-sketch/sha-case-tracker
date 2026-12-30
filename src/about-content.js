@@ -107,6 +107,9 @@ async function mountPublic() {
   const home = $('publicHomePanel'); if (!home || $('publicAbout')) return;
   const container = el('div', 'about-public-container'); container.id = 'publicAbout'; container.hidden = true;
   const notices = $('publicNotifications'); if (notices) notices.after(container); else home.append(container);
+  const footer = el('footer', 'public-access-footer');
+  const access = el('a', '', 'Officer Access'); access.href = '/officer-access';
+  footer.append(access); home.append(footer);
   try {
     const { data } = await loadContent();
     if (fields.some(([key]) => text(data[key]))) { renderPublic(container, data); container.hidden = false; }

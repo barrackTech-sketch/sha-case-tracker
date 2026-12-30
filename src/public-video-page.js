@@ -7,8 +7,7 @@ if (home && card) {
   const nav = document.createElement('nav'); nav.className = 'public-nav public-page-nav'; nav.setAttribute('aria-label', 'Public services');
   const homeButton = document.createElement('button'); homeButton.type = 'button'; homeButton.textContent = 'Home'; homeButton.className = 'public-nav-btn';
   const videosButton = document.createElement('button'); videosButton.type = 'button'; videosButton.textContent = 'Videos'; videosButton.className = 'public-nav-btn';
-  const officer = document.createElement('a'); officer.href = '/officer-access'; officer.textContent = 'Officer login'; officer.className = 'public-nav-btn';
-  nav.append(homeButton, videosButton, officer); home.before(nav);
+  nav.append(homeButton, videosButton); home.before(nav);
   const panel = document.createElement('section'); panel.className = 'public-video-page'; panel.hidden = true; panel.setAttribute('aria-label', 'Videos');
   const title = document.createElement('h1'); title.textContent = 'Videos';
   const list = document.createElement('div'); list.className = 'public-video-list';
