@@ -1,11 +1,11 @@
 #loginGate:has(#publicTrackPanel:not([hidden])):has(.afya-video-banner:not([hidden])){grid-template-columns:minmax(0,1fr);align-content:start;gap:18px}
 #loginGate:has(#publicTrackPanel[hidden]) .afya-video-banner,.afya-video-banner[hidden]{display:none!important}
-.afya-video-banner{width:min(880px,100%);min-width:0}
-.afya-video-stage{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:16px;background:#102a22;box-shadow:0 12px 30px #163a2826;touch-action:pan-y}
-.afya-video-player{display:block;width:100%;height:100%;object-fit:cover}
+.afya-video-banner{width:min(1100px,100%);min-width:0;margin-inline:auto}
+.afya-video-stage{position:relative;width:100%;aspect-ratio:21/9;max-height:420px;overflow:hidden;border-radius:16px;background:#102a22;box-shadow:0 12px 30px #163a2826;touch-action:pan-y}
+.afya-video-player{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center center}
 .afya-video-caption{position:absolute;inset:auto 0 0;padding:32px 18px 15px;background:linear-gradient(transparent,#091c16d9);color:white;pointer-events:none}
 .afya-video-caption span{font:800 10px system-ui;letter-spacing:.12em;text-transform:uppercase;color:#a2efb5}.afya-video-caption h2{margin:4px 0 0;font:800 clamp(17px,3vw,26px) system-ui;line-height:1.2}
 .afya-video-controls{position:absolute;top:10px;right:10px;display:flex;gap:6px}.afya-video-controls button{border:1px solid #ffffff70;border-radius:22px;padding:8px 12px;background:#102c25d9;color:#fff;font:700 12px system-ui;cursor:pointer}
 .afya-video-dots{display:flex;justify-content:center;gap:5px;padding-top:6px}.afya-video-dots[hidden]{display:none!important}
 .afya-video-dot{display:grid;place-items:center;width:25px;height:24px;padding:0;border:0;background:transparent;cursor:pointer}.afya-video-dot::after{content:"";width:8px;height:8px;border-radius:50%;background:#92aa9b}.afya-video-dot[aria-current=true]::after{background:#087b51;width:10px;height:10px}
-@media(max-width:650px){.afya-video-banner{width:100%}.afya-video-stage{border-radius:12px}.afya-video-caption{padding:24px 12px 10px}.afya-video-controls{top:7px;right:7px}.afya-video-controls button{padding:7px 10px}}
+@media(max-width:650px){.afya-video-banner{width:100%}.afya-video-stage{aspect-ratio:16/9;max-height:260px;border-radius:12px}.afya-video-caption{padding:24px 12px 10px}.afya-video-controls{top:7px;right:7px}.afya-video-controls button{padding:7px 10px}}
