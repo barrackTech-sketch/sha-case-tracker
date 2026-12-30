@@ -20,7 +20,7 @@ const education = ['KCSE','Certificate','Diploma','Degree','Masters'];
 const experience = ['None','Less than 1 year','1-2 years','3-5 years','5+ years'];
 const bucket = 'application-docs';
 const requiredMessage = 'This field is required.';
-const nameFields = ['full_name','phone','email','id_number','county','sub_county','job_position','education_level','institution','experience_years','current_occupation','skills','languages','computer_skills','availability','can_work_shifts','cover_letter','referee_name','referee_phone'];
+const nameFields = ['full_name','phone','email','county','sub_county','job_position','education_level','institution','experience_years','current_occupation','skills','languages','computer_skills','availability','can_work_shifts','cover_letter','referee_name','referee_phone'];
 async function client() {
   for (let i = 0; i < 200 && !window.sb; i++) await new Promise(resolve => setTimeout(resolve, 50));
   if (!window.sb) throw Error('The service is unavailable. Please reload.');
@@ -111,7 +111,7 @@ function openApplication(position = '') {
   const full = add(0,'Full Name',input(),true); full.autocomplete = 'name';
   const phone = add(0,'Phone Number',input('tel'),true); phone.autocomplete = 'tel';
   add(0,'Email',input('email')).autocomplete = 'email';
-  add(0,'ID Number',input(),true); add(0,'County',input(),true); add(0,'Sub-County',input());
+  const county = add(0,'County',input(),true); const subCounty = add(0,'Sub-County',input());
   panels[1].append(stepTitle('Position and Education'));
   const job = add(1,'Position Applying For',select(positions.map(p => p[0]), 'Select a position'),true);
   if (positions.some(p => p[0] === position)) job.value = position;
@@ -129,7 +129,7 @@ function openApplication(position = '') {
   add(2,'Can you work night and weekend shifts?',select(['Yes','No'],'Select an answer'));
   panels[3].append(stepTitle('Documents'), el('p', 'career-muted', 'PDF or image files, up to 5 MB each.'));
   const documents = {};
-  [['cv_url','Upload CV',true],['id_copy_url','Upload ID Copy',true],['certificate_url','Upload Certificate',false]].forEach(([key,label,required]) => {
+  [['cv_url','Upload CV',true],['certificate_url','Upload Certificate',false]].forEach(([key,label,required]) => {
     const file = input('file'); file.accept = 'application/pdf,image/*';
     const f = field(panels[3],label,file,required); fields[3].push(f);
     const state = el('small','career-upload-state'); f.input.parentElement.append(state);
@@ -197,8 +197,7 @@ function openApplication(position = '') {
       const institutionText = [institution.value.trim(), year.value ? 'Year completed: ' + year.value : ''].filter(Boolean).join(' · ');
       const values = {
         full_name:full.value.trim(), phone:phone254(phone.value), email:panels[0].querySelector('input[type=email]').value.trim() || null,
-        id_number:panels[0].querySelectorAll('input')[3].value.trim(), county:panels[0].querySelectorAll('input')[4].value.trim(),
-        sub_county:panels[0].querySelectorAll('input')[5].value.trim() || null, job_position:job.value,
+        county:county.value.trim(), sub_county:subCounty.value.trim() || null, job_position:job.value,
         education_level:panels[1].querySelectorAll('select')[1].value || null, institution:institutionText || null,
         experience_years:panels[2].querySelectorAll('select')[0].value || null,
         current_occupation:panels[2].querySelector('input').value.trim() || null, skills:skills.value.trim() || null,
@@ -208,7 +207,7 @@ function openApplication(position = '') {
         can_work_shifts:panels[2].querySelectorAll('select')[3].value ? panels[2].querySelectorAll('select')[3].value === 'Yes' : null,
         cover_letter:letter.value.trim(), referee_name:panels[4].querySelector('input[type=text]').value.trim() || null,
         referee_phone:panels[4].querySelector('input[type=tel]').value.trim() || null,
-        cv_url:documents.cv_url.url, id_copy_url:documents.id_copy_url.url, certificate_url:documents.certificate_url.input.files?.[0] ? documents.certificate_url.url : null,
+        cv_url:documents.cv_url.url, certificate_url:documents.certificate_url.input.files?.[0] ? documents.certificate_url.url : null,
         status:'Applied'
       };
       let code, insertError;
@@ -258,7 +257,7 @@ function openTracking(code = '', phone = '') {
         stages.forEach((stage,i) => { const item = el('li',i <= index ? 'career-stage-active' : '',stage); timeline.append(item); });
         result.append(timeline,el('p','','Current status: ' + (row.status || '')));
       }
-      if (row.interview_date) result.append(el('p','career-interview','Your interview is on ' + interviewText(row.interview_date) + ' at JOOTRH. Please carry your original ID and certificates.'));
+      if (row.interview_date) result.append(el('p','career-interview','Your interview is on ' + interviewText(row.interview_date) + ' at JOOTRH. Please carry your original documents when coming for the interview.'));
     } catch (error) { result.replaceChildren(el('p','career-error',error.message || 'Could not check status. Please try again.')); }
     finally { submit.disabled = false; }
   };
@@ -285,7 +284,7 @@ function mountCareers() {
 async function applicationRows() {
   const sb = await client(), rows = [];
   for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await sb.from('job_applications').select('*').order('created_at',{ascending:false}).range(offset,offset + 999);
+    const { data, error } = await sb.from('job_applications').select('id,reference_code,full_name,phone,email,county,sub_county,job_position,education_level,institution,experience_years,current_occupation,skills,languages,computer_skills,availability,can_work_shifts,cover_letter,referee_name,referee_phone,cv_url,certificate_url,status,officer_rating,officer_notes,interview_date,created_at').order('created_at',{ascending:false}).range(offset,offset + 999);
     if (error) throw error; rows.push(...(data || [])); if ((data || []).length < 1000) return rows;
   }
 }
@@ -339,7 +338,7 @@ function renderProfile(container, row, back) {
   const section = el('section','career-office'); const backButton = button('Back to Applications'); backButton.onclick = back;
   section.append(backButton,el('h2','',row.full_name || 'Applicant'),el('p','',row.reference_code || ''),badge(row.status));
   const info = el('dl','career-profile-grid');
-  const labels = { full_name:'Full name',phone:'Phone',email:'Email',id_number:'ID number',county:'County',sub_county:'Sub-county',
+  const labels = { full_name:'Full name',phone:'Phone',email:'Email',county:'County',sub_county:'Sub-county',
     job_position:'Position',education_level:'Education level',institution:'Institution / year completed',experience_years:'Years of experience',
     current_occupation:'Current occupation',skills:'Skills',languages:'Languages',computer_skills:'Computer skills',availability:'Availability',
     can_work_shifts:'Night and weekend shifts',cover_letter:'Cover letter',referee_name:'Referee name',referee_phone:'Referee phone' };
@@ -350,7 +349,7 @@ function renderProfile(container, row, back) {
     const call = el('a','btn','Call applicant'); call.href = 'tel:+' + number;
     const chat = el('a','btn','WhatsApp'); chat.href = 'https://wa.me/' + number; chat.target = '_blank'; chat.rel = 'noopener noreferrer'; links.append(call,chat);
   }
-  [['cv_url','View CV'],['id_copy_url','View ID Copy'],['certificate_url','View Certificate']].forEach(([key,label]) => {
+  [['cv_url','View CV'],['certificate_url','View Certificate']].forEach(([key,label]) => {
     if (!row[key]) return;
     try {
       const url = new URL(row[key]); if (!['https:','http:'].includes(url.protocol)) return;
