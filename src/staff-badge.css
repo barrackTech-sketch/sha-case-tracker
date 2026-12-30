@@ -1,0 +1,6 @@
+.staff-level-badge{display:inline-flex;align-items:center;white-space:nowrap;border-radius:20px;padding:4px 9px;font:700 11px/1.3 system-ui,sans-serif}
+.staff-level-super{background:#fff0bf;color:#735000}.staff-level-admin{background:#0b3d91;color:#fff}
+.staff-level-officer{background:#d6f3f0;color:#075d5c}.staff-level-volunteer{background:#e3e7eb;color:#424e58}
+.has-staff-badge #roleBadge{display:none!important}
+.has-staff-badge .headuser{display:flex;align-items:center;gap:8px}
+@media(max-width:650px){.has-staff-badge .headuser .avatar{display:none}.has-staff-badge .headuser strong{font-size:11px;max-width:90px;overflow:hidden;text-overflow:ellipsis}.staff-level-badge{font-size:10px;padding:4px 6px}}
