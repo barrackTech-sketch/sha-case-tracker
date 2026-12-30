@@ -58,3 +58,41 @@
 .public-access-footer{border-top:1px solid #dce9df;margin-top:22px;padding:16px 0 2px;text-align:center}
 .public-access-footer a{color:#597264;font-size:12px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .public-access-footer a:hover,.public-access-footer a:focus-visible{color:#07583e}
+
+/* Poster-led About Us presentation */
+.about-poster-layout{--navy:#103c60;--teal:#087f80;--gold:#d6aa46;color:#20364a;gap:20px}
+.about-poster-button{display:block;width:100%;border:0;padding:0;background:none;border-radius:16px;cursor:zoom-in;overflow:hidden}
+.about-poster-button img{display:block;width:100%;height:auto}
+.about-poster-viewer{position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#0b1b2c;color:white}
+.about-poster-viewer[open]{display:flex;flex-direction:column}
+.about-poster-tools{display:flex;justify-content:flex-end;gap:8px;padding:10px;background:#103c60;flex:none}
+.about-poster-tools button{border:1px solid #ffffff75;border-radius:8px;background:transparent;color:white;padding:9px 15px;font-weight:700}
+.about-poster-viewport{flex:1;min-height:0;overflow:auto;touch-action:pan-x pan-y pinch-zoom;text-align:center}
+.about-poster-viewport img{display:block;width:auto;max-width:100%;height:auto;margin:0 auto}
+.about-poster-viewport.zoomed img{width:180%;max-width:none;margin:0}
+.about-services-heading{background:linear-gradient(120deg,#103c60,#0b666c);color:white;border-radius:16px;padding:clamp(18px,4vw,32px);border-bottom:4px solid #d6aa46}
+.about-poster-layout .about-services-heading h2{color:white;font-size:clamp(25px,4vw,40px);margin:5px 0 9px}
+.about-services-heading .about-eyebrow{color:#ffe09a}
+.about-service-subtitle{font-weight:700;font-size:clamp(15px,2.5vw,20px)}
+.about-service-tagline{color:#ffe09a;font-weight:700;margin-top:8px!important}
+.about-service-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.about-service-card{border:1px solid #cbdce3;border-radius:14px;overflow:hidden;background:white;box-shadow:0 5px 15px #103c6012}
+.about-service-card header{display:flex;align-items:center;gap:12px;background:#103c60;color:white;padding:14px}
+.about-service-card:nth-child(2) header,.about-service-card:nth-child(3) header{background:#116a78}
+.about-service-card h3{color:white;margin:0;line-height:1.3}
+.about-service-number{display:grid;place-items:center;width:38px;height:38px;flex:none;border:2px solid #fff;border-radius:50%;font-weight:800}
+.about-service-card ul{list-style:none;margin:0;padding:14px 16px;display:grid;gap:10px}
+.about-service-card li{display:flex;align-items:flex-start;gap:9px;line-height:1.5}
+.about-service-tick{display:grid;place-items:center;flex:none;width:20px;height:20px;border-radius:50%;background:#087f80;color:white;font-size:13px;font-weight:800}
+.about-who,.about-more{display:grid;gap:8px}
+.about-more{border:1px solid #d5e4e8;border-radius:10px;padding:12px}
+.about-more summary{cursor:pointer;font-weight:700;color:#116a78}
+.about-more:not([open]){display:block}
+.about-more ul{margin:0;padding-left:20px}
+.about-org-name{color:#103c60}
+.about-contact-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;border-radius:15px;background:#103c60;color:white;padding:18px}
+.about-contact-strip div{display:grid;gap:4px;overflow-wrap:anywhere}
+.about-contact-strip small{color:#d9e9f4;font-weight:700}
+.about-contact-strip a,.about-contact-strip strong{color:#ffe09a;font-size:16px;font-weight:800}
+.about-closing{background:#103c60;color:white;text-align:center;padding:16px;border-radius:12px;border-bottom:4px solid #d6aa46;font-weight:800;font-size:clamp(16px,2.5vw,22px)}
+@media(max-width:650px){.about-service-grid,.about-contact-strip{grid-template-columns:1fr}.about-service-grid{gap:12px}.about-contact-strip{gap:12px}.about-contact-strip div+div{border-top:1px solid #ffffff40;padding-top:10px}}

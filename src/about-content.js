@@ -41,68 +41,95 @@ function block(title, content, icon) {
   section.append(el('h3', '', title), el('p', '', content));
   return section;
 }
+const serviceGroups = [
+  ['Registrar of Persons Services', ['National Identification & Civil Documentation', 'National Identity Cards (IDs) - New Applications & Replacements', 'Birth Certificates - Applications & Processing', 'Temporary ID Cards', 'Other Civil Registration Services']],
+  ['Afyalink & Health Insurance Services', ['Social Health Authority (SHA) Support', 'SHA Registration Guidance & Facilitation', 'SHA Contribution Payment Facilitation', 'Health Insurance Enrolment Assistance', 'Insurance Advisory & Benefit Verification', 'Understanding Insurance Requirements']],
+  ['Baptismal Cards', ['Application and Processing']],
+  ['Other Civil Services', ['General Support and Assistance', 'Document Guidance', 'Registration Support Services']],
+];
+function posterViewer() {
+  const open = el('button', 'about-poster-button'); open.type = 'button'; open.setAttribute('aria-label', 'Open JOOTRH services poster full screen');
+  const image = el('img'); image.src = '/about-jootrh.jpg'; image.alt = 'Afyalink services at JOOTRH information poster'; open.append(image);
+  open.onclick = () => {
+    const dialog = el('dialog', 'about-poster-viewer'); dialog.setAttribute('aria-label', 'JOOTRH services poster');
+    const toolbar = el('div', 'about-poster-tools');
+    const zoom = el('button', '', 'Zoom in'); zoom.type = 'button';
+    const close = el('button', '', 'Close'); close.type = 'button';
+    const viewport = el('div', 'about-poster-viewport'); const full = el('img'); full.src = image.src; full.alt = image.alt; viewport.append(full);
+    zoom.onclick = () => { const enlarged = viewport.classList.toggle('zoomed'); zoom.textContent = enlarged ? 'Zoom out' : 'Zoom in'; };
+    close.onclick = () => dialog.close();
+    toolbar.append(zoom, close); dialog.append(toolbar, viewport); document.body.append(dialog);
+    dialog.addEventListener('close', () => { dialog.remove(); open.focus(); }, { once: true }); dialog.showModal();
+  };
+  return open;
+}
 function renderPublic(container, row) {
-  const section = el('section', 'about-public');
-  section.append(el('span', 'about-eyebrow', 'ABOUT US'));
-  if (text(row.ngo_name)) section.append(el('h2', '', text(row.ngo_name)));
-  if (text(row.tagline)) section.append(el('p', 'about-tagline', text(row.tagline)));
-  if (text(row.who_we_are)) section.append(el('p', 'about-intro', text(row.who_we_are)));
-  const gallery = el('div', 'about-gallery');
-  gallery.setAttribute('aria-label', 'Afyalinks photo gallery');
-  ['Register for SHA in Minutes', 'SHA Support, Anytime', 'Check Your SHA Status'].forEach((label, index) => {
-    const image = el('img'); image.src = '/afyalinks-' + (index + 1) + '.jpg';
-    image.alt = 'Afyalinks - ' + label; image.loading = 'lazy'; image.decoding = 'async';
-    gallery.append(image);
+  const section = el('section', 'about-public about-poster-layout');
+  section.setAttribute('aria-label', 'About Us');
+  section.append(posterViewer());
+  const heading = el('header', 'about-services-heading');
+  heading.append(el('span', 'about-eyebrow', 'ABOUT US'),
+    el('h2', '', 'Afyalink Services Now Available at JOOTRH'),
+    el('p', 'about-service-subtitle', 'Convenient One-Stop Service Desk for Healthcare & Civil Registration'),
+    el('p', 'about-service-tagline', 'Together for Better Healthcare. Verify. Connect. Place.'));
+  section.append(heading);
+  const services = el('div', 'about-service-grid');
+  serviceGroups.forEach(([title, entries], index) => {
+    const card = el('section', 'about-service-card');
+    const head = el('header'); head.append(el('span', 'about-service-number', String(index + 1).padStart(2, '0')), el('h3', '', title));
+    const list = el('ul');
+    entries.forEach(entry => { const item = el('li'); const tick = el('span', 'about-service-tick', '✓'); tick.setAttribute('aria-hidden', 'true'); item.append(tick, el('span', '', entry)); list.append(item); });
+    card.append(head, list); services.append(card);
   });
-  section.append(gallery);
-  const station = el('section', 'about-station');
-  const pin = el('span', 'about-station-pin');
-  pin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
-  const stationName = text(row.location) || 'JOOTRH - Jaramogi Oginga Odinga Teaching and Referral Hospital, Kisumu';
-  const details = el('div', 'about-station-details');
-  details.append(el('h3', '', 'Our Current Station'), el('p', 'about-station-name', stationName),
-    el('p', '', 'Visit our officers at JOOTRH for free SHA registration and Afyalinks support.'.replace('JOOTRH', text(row.location) || 'JOOTRH')));
-  const directions = el('a', 'about-directions', 'Get Directions');
-  const maps = new URL('https://www.google.com/maps/search/');
-  maps.searchParams.set('api', '1'); maps.searchParams.set('query', text(row.location) || 'JOOTRH Kisumu');
-  directions.href = maps.href; directions.target = '_blank'; directions.rel = 'noopener noreferrer';
-  station.append(pin, details, directions); section.append(station);
+  section.append(services);
+  if (text(row.who_we_are) || text(row.what_we_do) || lines(row.services).length) {
+    const who = el('section', 'about-part about-who'); who.append(el('h3', '', 'Who We Are'));
+    if (text(row.ngo_name)) who.append(el('strong', 'about-org-name', text(row.ngo_name)));
+    if (text(row.tagline)) who.append(el('p', 'about-tagline', text(row.tagline)));
+    if (text(row.who_we_are)) who.append(el('p', '', text(row.who_we_are)));
+    if (text(row.what_we_do) || lines(row.services).length) {
+      const more = el('details', 'about-more'); more.append(el('summary', '', 'More about our work'));
+      if (text(row.what_we_do)) more.append(el('h4', '', 'What We Do'), el('p', '', text(row.what_we_do)));
+      if (lines(row.services).length) { const list = el('ul'); lines(row.services).forEach(item => list.append(el('li', '', item))); more.append(el('h4', '', 'Our Services'), list); }
+      who.append(more);
+    }
+    section.append(who);
+  }
   const cards = el('div', 'about-cards');
   if (text(row.mission)) cards.append(block('Our Mission', text(row.mission), '◎'));
   if (text(row.vision)) cards.append(block('Our Vision', text(row.vision), '◉'));
   if (cards.children.length) section.append(cards);
-  if (text(row.what_we_do)) {
-    const part = el('section', 'about-part');
-    part.append(el('h3', '', 'What We Do'), el('p', '', text(row.what_we_do))); section.append(part);
-  }
-  const services = lines(row.services);
-  if (services.length) {
-    const part = el('section', 'about-part'); part.append(el('h3', '', 'Our Services'));
-    const list = el('ul', 'about-services');
-    services.forEach(service => { const item = el('li'); item.append(el('span', 'about-check', '✓'), el('span', '', service)); list.append(item); });
-    part.append(list); section.append(part);
-  }
-  const stats = lines(row.impact_stats).map(line => {
-    const split = line.indexOf('|'); return split > 0 ? [line.slice(0, split).trim(), line.slice(split + 1).trim()] : null;
-  }).filter(pair => pair && pair[0] && pair[1]);
+  const gallery = el('div', 'about-gallery'); gallery.setAttribute('aria-label', 'Afyalinks photo gallery');
+  ['Register for SHA in Minutes', 'SHA Support, Anytime', 'Check Your SHA Status'].forEach((label, index) => {
+    const image = el('img'); image.src = '/afyalinks-' + (index + 1) + '.jpg'; image.alt = 'Afyalinks - ' + label; image.loading = 'lazy'; image.decoding = 'async'; gallery.append(image);
+  });
+  section.append(gallery);
+  const station = el('section', 'about-station');
+  const pin = el('span', 'about-station-pin'); pin.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+  const details = el('div', 'about-station-details');
+  details.append(el('h3', '', 'Our Current Station'), el('p', 'about-station-name', text(row.location) || 'JOOTRH - Jaramogi Oginga Odinga Teaching and Referral Hospital, Kisumu'),
+    el('p', '', 'Visit our officers at ' + (text(row.location) || 'JOOTRH') + ' for free SHA registration and Afyalinks support.'));
+  const directions = el('a', 'about-directions', 'Get Directions'); const maps = new URL('https://www.google.com/maps/search/');
+  maps.searchParams.set('api', '1'); maps.searchParams.set('query', text(row.location) || 'JOOTRH Kisumu');
+  directions.href = maps.href; directions.target = '_blank'; directions.rel = 'noopener noreferrer';
+  station.append(pin, details, directions); section.append(station);
+  const stats = lines(row.impact_stats).map(line => { const split = line.indexOf('|'); return split > 0 ? [line.slice(0, split).trim(), line.slice(split + 1).trim()] : null; }).filter(pair => pair && pair[0] && pair[1]);
   if (stats.length) {
-    const strip = el('section', 'about-impact'); strip.append(el('h3', '', 'Our Impact'));
-    const grid = el('div', 'about-stat-grid');
+    const strip = el('section', 'about-impact'); strip.append(el('h3', '', 'Our Impact')); const grid = el('div', 'about-stat-grid');
     stats.forEach(([number, label]) => { const stat = el('div'); stat.append(el('strong', '', number), el('span', '', label)); grid.append(stat); });
     strip.append(grid); section.append(strip);
   }
-  const contact = el('section', 'about-contact');
-  [['Phone', '☎', row.phone, 'tel:'], ['Email', '✉', row.email, 'mailto:'], ['Location', '⌖', row.location, '']].forEach(([label, icon, value, prefix]) => {
-    if (!text(value)) return;
-    const item = el('div', 'about-contact-item'); item.append(el('span', 'about-icon', icon));
-    const detail = el('div'); detail.append(el('small', '', label));
-    if (prefix) { const link = el('a', '', text(value)); link.href = prefix + text(value); detail.append(link); }
-    else detail.append(el('span', '', text(value)));
-    item.append(detail); contact.append(item);
+  const contact = el('section', 'about-contact-strip');
+  [['Operating Hours', '24/7', ''], ['Email Us', text(row.email) || 'contact@afyalinks.org', 'mailto:'], ['Operation Line', text(row.phone) || '0743162843', 'tel:']].forEach(([label, value, prefix]) => {
+    const item = el('div'); item.append(el('small', '', label));
+    const valueNode = el(prefix ? 'a' : 'strong', '', value); if (prefix) valueNode.href = prefix + value;
+    item.append(valueNode); contact.append(item);
   });
-  if (contact.children.length) { const wrap = el('section', 'about-part'); wrap.append(el('h3', '', 'Contact Us'), contact); section.append(wrap); }
+  section.append(contact, el('p', 'about-closing', 'Linking You to Better Healthcare and Essential Services'));
   container.replaceChildren(section);
 }
+
+
 async function mountPublic() {
   const home = $('publicHomePanel'); if (!home || $('publicAbout')) return;
   const container = el('div', 'about-public-container'); container.id = 'publicAbout'; container.hidden = true;
@@ -110,10 +137,11 @@ async function mountPublic() {
   const footer = el('footer', 'public-access-footer');
   const access = el('a', '', 'Officer Access'); access.href = '/officer-access';
   footer.append(access); home.append(footer);
+  renderPublic(container, {}); container.hidden = false;
   try {
     const { data } = await loadContent();
-    if (fields.some(([key]) => text(data[key]))) { renderPublic(container, data); container.hidden = false; }
-  } catch { /* Hide the optional public section when content is unavailable. */ }
+    renderPublic(container, data);
+  } catch { /* Keep the poster and default contact details available. */ }
 }
 export async function renderAboutEditor() {
   if ($('appLayout')?.hidden || $('pagetitle')?.textContent !== 'About Us') return;
@@ -151,4 +179,3 @@ export async function renderAboutEditor() {
   } catch (error) { feedback.textContent = error.message || 'About Us could not be loaded.'; feedback.classList.add('error'); }
 }
 mountPublic();
-
