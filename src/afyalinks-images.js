@@ -9,7 +9,7 @@ const slides = [
 ];
 
 const gate = document.getElementById('loginGate');
-const track = document.getElementById('publicTrackPanel');
+const track = document.getElementById('publicHomePanel');
 if (gate && track) mountCarousel(gate, track);
 
 function mountCarousel(gate, track) {

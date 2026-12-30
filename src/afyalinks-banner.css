@@ -1,5 +1,5 @@
-#loginGate:has(#publicTrackPanel:not([hidden])):has(.afya-video-banner:not([hidden])){grid-template-columns:minmax(0,1fr);align-content:start;gap:18px}
-#loginGate:has(#publicTrackPanel[hidden]) .afya-video-banner,.afya-video-banner[hidden]{display:none!important}
+#loginGate:has(#publicHomePanel:not([hidden])):has(.afya-video-banner:not([hidden])){grid-template-columns:minmax(0,1fr);align-content:start;gap:18px}
+#loginGate:has(#publicHomePanel[hidden]) .afya-video-banner,.afya-video-banner[hidden]{display:none!important}
 .afya-video-banner{width:min(1100px,100%);min-width:0;margin-inline:auto}
 .afya-video-stage{position:relative;width:100%;aspect-ratio:21/9;max-height:420px;overflow:hidden;border-radius:16px;background:#102a22;box-shadow:0 12px 30px #163a2826;touch-action:pan-y}
 .afya-video-player{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;object-position:center center}

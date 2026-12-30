@@ -9,7 +9,7 @@ function element(tag, className, text) {
 }
 
 const gate = document.getElementById('loginGate');
-const track = document.getElementById('publicTrackPanel');
+const track = document.getElementById('publicHomePanel');
 if (gate && track) mountBanner(gate, track);
 
 function mountBanner(gate, track) {

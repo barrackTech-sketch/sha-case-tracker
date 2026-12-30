@@ -1,8 +1,8 @@
-#loginGate:has(.afya-image-carousel):has(#publicTrackPanel:not([hidden])){grid-template-columns:minmax(0,1fr);align-content:start;gap:16px}
+#loginGate:has(.afya-image-carousel):has(#publicHomePanel:not([hidden])){grid-template-columns:minmax(0,1fr);align-content:start;gap:16px}
 #loginGate:has(.afya-image-carousel) .login-card{order:2}
 #loginGate .afya-video-banner{order:1;width:min(640px,100%);margin-inline:auto}
 #loginGate .afya-video-stage{aspect-ratio:16/9;max-height:240px}
-#loginGate:has(#publicTrackPanel[hidden]) .afya-image-carousel{display:none}
+#loginGate:has(#publicHomePanel[hidden]) .afya-image-carousel{display:none}
 .afya-image-carousel{order:0;width:min(1100px,100%);min-width:0;margin-inline:auto}
 .afya-image-stage{position:relative;width:100%;aspect-ratio:21/9;max-height:420px;overflow:hidden;border-radius:16px;background:#e6f3e9;box-shadow:0 10px 26px #163a2826;touch-action:pan-y}
 .afya-image-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;transform:translateX(3%);transition:opacity .55s ease,transform .55s ease;pointer-events:none}

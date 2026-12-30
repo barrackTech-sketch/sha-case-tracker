@@ -50,7 +50,7 @@ async function loadPublicNotices() {
   } catch (error) { list.replaceChildren(element('p', 'cn-muted', 'Notifications could not be loaded. Please try again later.')); }
 }
 function mountPublicNotices() {
-  const track = $('publicTrackPanel'); if (!track || $('publicNotifications')) return;
+  const track = $('publicHomePanel'); if (!track || $('publicNotifications')) return;
   const section = element('section', 'cn-public'); section.id = 'publicNotifications';
   const list = element('div', 'cn-list', 'Loading notifications…'); list.id = 'publicNotificationList';
   section.append(element('h2', '', 'Notifications'), list); track.append(section); loadPublicNotices();
