@@ -1,0 +1,5 @@
+.public-language{display:flex;align-items:center;gap:3px;margin-left:auto;padding:3px;border:1px solid #d5e1ec;border-radius:9px;background:white}
+.public-language button{border:0;border-radius:6px;background:transparent;color:#526477;font:700 12px system-ui;padding:6px 9px;cursor:pointer}
+.public-language button[aria-pressed=true]{background:#0b3d91;color:#fff}
+.public-language button+button{border-left:1px solid #d5e1ec}
+

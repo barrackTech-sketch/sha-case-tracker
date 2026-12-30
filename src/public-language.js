@@ -1,0 +1,107 @@
+import './public-language.css';
+
+const sw = {
+  'Open':'Fungua','No waiting':'Hakuna kusubiri','15 minutes':'Dakika 15','30 minutes':'Dakika 30','1 hour+':'Saa 1 au zaidi',
+  'WhatsApp':'WhatsApp','Choose a WhatsApp line':'Chagua namba ya WhatsApp','Chat on WhatsApp':'Sogea kwenye WhatsApp',
+  'Zoom in':'Kuza','Zoom out':'Punguza','Close':'Funga','Install Afyalink':'Sakinisha Afyalink',
+  'Open your browser menu and choose Install app or Add to Home Screen.':'Fungua menyu ya kivinjari na uchague Sakinisha programu au Ongeza kwenye Skrini ya Nyumbani.',
+  'Open JOOTRH services poster full screen':'Fungua bango la huduma za JOOTRH kwa skrini nzima',
+  'Citizen Support':'Msaada kwa Wananchi','Officer Login':'Kuingia kwa Afisa','Sign in securely →':'Ingia kwa Usalama →','Home':'Nyumbani','Videos':'Video','Notifications':'Taarifa','No notifications at this time.':'Hakuna taarifa kwa sasa',
+  'Notifications could not be loaded. Please try again later.':'Taarifa hazikuweza kupakiwa. Tafadhali jaribu tena baadaye.',
+  'Request Help':'Omba Msaada','Leave your details and an Afyalink officer will call you.':'Acha maelezo yako na afisa wa Afyalink atakupigia simu.',
+  'Full Name':'Jina Kamili','Phone Number':'Namba ya Simu','Service Needed':'Huduma Unayohitaji','Message (optional)':'Ujumbe (si lazima)',
+  'Select a service':'Chagua huduma','Submit request':'Tuma','Submit':'Tuma','SHA Registration':'Usajili wa SHA','SHA Payment':'Malipo ya SHA',
+  'National ID':'Kitambulisho cha Taifa','Birth Certificate':'Cheti cha Kuzaliwa','Temporary ID':'Kitambulisho cha Muda','Baptismal Card':'Kadi ya Ubatizo','Other':'Nyingine',
+  'Submitting request…':'Inatuma ombi…','Thank you. An Afyalink officer will call you shortly.':'Asante. Afisa wa Afyalink atakupigia simu hivi karibuni.',
+  'Enter your name, a valid Kenyan phone number and a service.':'Weka jina lako, namba halali ya simu ya Kenya na huduma.',
+  'Request could not be submitted. Please try again.':'Ombi halikutumwa. Tafadhali jaribu tena.',
+  'What to Carry':'Vitakavyohitajika','Check documents needed before you come to JOOTRH':'Angalia nyaraka zinazohitajika kabla ya kuja JOOTRH',
+  'Request Help With This':'Omba Msaada wa Huduma Hii','New':'Mpya','Replacement':'Kubadilisha',
+  'Phone number registered in your name':'Namba ya simu iliyosajiliwa kwa jina lako','Birth certificates for children to be added':'Vyeti vya kuzaliwa vya watoto wanaoongezwa',
+  'Spouse ID if adding spouse':'Kitambulisho cha mwenzi ikiwa unamuongeza','Original birth certificate':'Cheti halisi cha kuzaliwa',
+  'Parents ID copies':'Nakala za vitambulisho vya wazazi','School leaving certificate if available':'Cheti cha kuacha shule ikiwa kipo',
+  'Chief letter if required':'Barua ya chifu ikihitajika','Police abstract':'Hati ya polisi','Copy of lost ID if available':'Nakala ya kitambulisho kilichopotea ikiwa ipo',
+  'KSh payment as advised at the desk':'Malipo ya KSh kama utakavyoelekezwa kwenye dawati','Notification of birth from hospital':'Taarifa ya kuzaliwa kutoka hospitalini',
+  'Mother ID copy':'Nakala ya kitambulisho cha mama','Father ID copy if available':'Nakala ya kitambulisho cha baba ikiwa ipo',
+  'National ID or waiting card':'Kitambulisho cha taifa au kadi ya kusubiri','Passport photo if requested':'Picha ya pasipoti ikiombwa',
+  'Child birth certificate or notification':'Cheti au taarifa ya kuzaliwa kwa mtoto','Parents details':'Maelezo ya wazazi','Godparent details':'Maelezo ya wazazi wa ubatizo',
+  'ABOUT US':'KUHUSU SISI','About Us':'Kuhusu Sisi','Our Mission':'Dhamira Yetu','Our Vision':'Maono Yetu','What We Do':'Tunachofanya',
+  'Our Services':'Huduma Zetu','Our Current Station':'Kituo Chetu cha Sasa','Our Impact':'Athari Zetu','Contact Us':'Wasiliana Nasi',
+  'More about our work':'Zaidi kuhusu kazi yetu','Current Station / Location':'Kituo cha Sasa','Get Directions':'Pata Maelekezo',
+  'Operating Hours':'Saa za Kazi','Email Us':'Tutumie Barua Pepe','Operation Line 1':'Namba ya Huduma 1','Operation Line 2':'Namba ya Huduma 2',
+  'Afyalink Services Now Available at JOOTRH':'Huduma za Afyalink Sasa Zinapatikana JOOTRH',
+  'Convenient One-Stop Service Desk for Healthcare & Civil Registration':'Dawati Rahisi la Huduma za Afya na Usajili wa Kiraia',
+  'Together for Better Healthcare.':'Pamoja kwa Afya Bora.','Linking You to Better Healthcare and Essential Services':'Tunakuunganisha na Huduma Bora za Afya na Huduma Muhimu',
+  'Registrar of Persons Services':'Huduma za Usajili wa Watu','Afyalink & Health Insurance Services':'Huduma za Afyalink na Bima ya Afya',
+  'Baptismal Cards':'Kadi za Ubatizo','Other Civil Services':'Huduma Nyingine za Kiraia',
+  'National Identification & Civil Documentation':'Utambulisho wa Taifa na Nyaraka za Kiraia',
+  'National Identity Cards (IDs) - New Applications & Replacements':'Vitambulisho vya Taifa - Maombi Mapya na Mbadala',
+  'Birth Certificates - Applications & Processing':'Vyeti vya Kuzaliwa - Maombi na Uchakataji','Temporary ID Cards':'Vitambulisho vya Muda',
+  'Other Civil Registration Services':'Huduma Nyingine za Usajili wa Kiraia','Social Health Authority (SHA) Support':'Msaada wa Mamlaka ya Afya ya Kijamii (SHA)',
+  'SHA Registration Guidance & Facilitation':'Mwongozo na Msaada wa Usajili wa SHA','SHA Contribution Payment Facilitation':'Msaada wa Malipo ya Michango ya SHA',
+  'Health Insurance Enrolment Assistance':'Msaada wa Kujiunga na Bima ya Afya','Insurance Advisory & Benefit Verification':'Ushauri wa Bima na Uthibitishaji wa Manufaa',
+  'Understanding Insurance Requirements':'Kuelewa Mahitaji ya Bima','Application and Processing':'Maombi na Uchakataji',
+  'General Support and Assistance':'Msaada wa Jumla','Document Guidance':'Mwongozo wa Nyaraka','Registration Support Services':'Huduma za Msaada wa Usajili',
+  'Open Now at JOOTRH':'Tumefungua Sasa JOOTRH','Busy':'Tuna Watu Wengi','Busy at JOOTRH':'Tuna Watu Wengi','Closed':'Tumefunga','Waiting:':'Kusubiri:',
+  'Success Stories':'Hadithi za Mafanikio','No success stories at this time.':'Hakuna hadithi za mafanikio kwa sasa.',
+  'Success stories are temporarily unavailable.':'Hadithi hazipatikani kwa sasa.','Loading stories…':'Inapakia hadithi…',
+  'No videos at this time.':'Hakuna video kwa sasa.','Play video':'Cheza video','Loading videos…':'Inapakia video…','Retry':'Jaribu tena',
+  'Videos could not be loaded. Please try again.':'Video hazikuweza kupakiwa. Tafadhali jaribu tena.',
+  'Install Afyalink App':'Sakinisha Programu ya Afyalink','Officer Access':'Ufikiaji wa Afisa','Chat on WhatsApp':'Sogoa kwenye WhatsApp',
+  'Welcome to Afyalink. View the latest announcements below.':'Karibu Afyalink. Tazama matangazo mapya hapa chini.',
+  'Chat on':'Sogea na','Close':'Funga','Tap Share, then Add to Home Screen.':'Gusa Shiriki, kisha Ongeza kwenye Skrini ya Nyumbani.',
+};
+const original = new WeakMap();
+const skipped = '.cn-notice,.story-card,.public-video-card h2,.public-video-card p,.about-who p,.about-who strong,.about-block p,.about-more p,.about-more li,.about-station-details p,.about-station-phones,.about-stat-grid,.about-contact-strip a,.about-contact-strip strong,.about-org-name,script,style';
+const root = document.getElementById('loginGate');
+let lang = 'en'; try { lang = localStorage.getItem('afyalink-language') === 'sw' ? 'sw' : 'en'; } catch {}
+function translated(base) {
+  const trimmed = base.trim();
+  if (sw[trimmed]) return lang === 'sw' ? base.replace(trimmed, sw[trimmed]) : base;
+  if (lang === 'sw' && trimmed.startsWith('Waiting: ')) {
+    const wait = trimmed.slice(9); return base.replace(trimmed, 'Kusubiri: ' + (sw[wait] || wait));
+  }
+  return base;
+}
+function translateText(node) {
+  if (node.parentElement?.closest(skipped)) return;
+  let base = original.get(node);
+  if (base == null) { base = node.nodeValue; original.set(node, base); }
+  const value = translated(base);
+  if (node.nodeValue !== value) node.nodeValue = value;
+}
+function translateTree(node) {
+  if (node.nodeType === Node.TEXT_NODE) { translateText(node); return; }
+  if (node.nodeType !== Node.ELEMENT_NODE || node.matches(skipped)) return;
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) translateText(walker.currentNode);
+}
+if (root) {
+  const header = root.querySelector('.brand-public-header');
+  if (header) {
+    const toggle = document.createElement('div'); toggle.className = 'public-language'; toggle.setAttribute('aria-label', 'Language');
+    const buttons = ['en','sw'].map(code => {
+      const button = document.createElement('button'); button.type = 'button'; button.textContent = code.toUpperCase(); button.lang = code;
+      button.onclick = () => { lang = code; try { localStorage.setItem('afyalink-language', code); } catch {} apply(); }; toggle.append(button); return button;
+    });
+    header.append(toggle);
+    function apply() {
+      buttons.forEach(button => button.setAttribute('aria-pressed', String(button.lang === lang)));
+      translateTree(root);
+      document.querySelectorAll('.dh-chat-dialog,.install-instructions,.about-poster-viewer').forEach(translateTree);
+    }
+    apply();
+    new MutationObserver(records => {
+      for (const record of records) {
+        if (record.type === 'characterData') translateText(record.target);
+        else record.addedNodes.forEach(translateTree);
+      }
+    }).observe(root, { subtree: true, childList: true, characterData: true });
+    new MutationObserver(records => {
+      for (const record of records) for (const node of record.addedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE && node.matches('.dh-chat-dialog,.install-instructions,.about-poster-viewer')) translateTree(node);
+      }
+    }).observe(document.body, { childList: true });
+  }
+}
+
