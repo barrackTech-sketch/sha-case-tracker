@@ -164,7 +164,7 @@ async function loadFeed(targetId) {
 }
 function closeFeed() { if (dialog?.open) dialog.close(); }
 function openFeed(targetId) {
-  if (dialog?.open) return;
+  if (document.getElementById('appLayout')?.hidden !== false || dialog?.open) return;
   savedOnly = false;
   dialog = node('dialog', 'reels-page'); dialog.setAttribute('aria-label', 'Public Videos');
   const header = node('header', 'reels-header');
@@ -181,12 +181,9 @@ function openFeed(targetId) {
 }
 function syncHash() {
   const match = location.hash.match(/^#videos(?:\/(.*))?$/);
+  if (match && document.getElementById('appLayout')?.hidden !== false) { history.replaceState(null, '', location.pathname + location.search); return; }
   if (match) { let id; try { id = decodeURIComponent(match[1] || ''); } catch {} openFeed(id); }
   else closeFeed();
-}
-const nav = document.querySelector('.public-nav');
-if (nav) {
-  const link = node('a', 'public-nav-btn reels-nav-link', 'Videos'); link.href = '#videos'; nav.append(link);
 }
 const sidebarNav = document.querySelector('#sidebar .nav');
 if (sidebarNav) {

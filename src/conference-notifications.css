@@ -6,3 +6,5 @@
 @media(max-width:650px){.cn-tools>*{flex:1;text-align:center}.cn-form .cn-primary{justify-self:stretch}}
 @media(prefers-color-scheme:dark){.cn-notice{background:#203a2e;border-color:#486554;color:#eef8ef}.cn-notice h3,.cn-field,.cn-public h2,.cn-list-title{color:#e3f4e8}.cn-muted,.cn-byline{color:#bdd2c4}.cn-field input,.cn-field textarea,.cn-field select{background:#203a2e;color:#eef8ef;border-color:#486554}.cn-secondary{background:#284b39;color:#e7f5ed}.cn-feedback{color:#85e6a5}.cn-error{color:#ffaaa2}}
 @media(prefers-color-scheme:dark){.cn-room-summary{background:#203a2e;border-color:#486554}}
+
+#publicNotifications h2{color:#164b34}#publicNotifications .cn-muted,#publicNotifications .cn-message-text{color:#38483e}

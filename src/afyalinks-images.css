@@ -3,11 +3,12 @@
 #loginGate:has(#publicHomePanel[hidden]) .afya-image-carousel{display:none}
 .afya-image-carousel{order:0;width:min(1100px,100%);min-width:0;margin-inline:auto}
 .afya-image-stage{position:relative;width:100%;aspect-ratio:21/9;max-height:420px;overflow:hidden;border-radius:16px;background:#e6f3e9;box-shadow:0 10px 26px #163a2826;touch-action:pan-y}
-.afya-image-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:0;transform:translateX(3%);transition:opacity .55s ease,transform .55s ease;pointer-events:none}
-.afya-image-stage img.active{opacity:1;transform:translateX(0)}
+.afya-image-stage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;visibility:hidden;opacity:0;pointer-events:none}
+.afya-image-stage img.active{visibility:visible;opacity:1;animation:afya-slide-in .4s ease both}
+@keyframes afya-slide-in{from{opacity:0}to{opacity:1}}
 .afya-image-dots{display:flex;justify-content:center;gap:5px;padding-top:5px}
 .afya-image-dot{display:grid;place-items:center;width:26px;height:25px;padding:0;border:0;background:transparent;cursor:pointer}
 .afya-image-dot::after{content:"";width:8px;height:8px;border-radius:50%;background:#92aa9b}
 .afya-image-dot[aria-current=true]::after{width:10px;height:10px;background:#087b51}
 @media(max-width:650px){.afya-image-stage{aspect-ratio:16/9;max-height:none;border-radius:12px}}
-@media(prefers-reduced-motion:reduce){.afya-image-stage img{transition:none;transform:none}}
+@media(prefers-reduced-motion:reduce){.afya-image-stage img.active{animation:none}}
