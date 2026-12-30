@@ -129,6 +129,7 @@ if (citizenForm) {
       const success = byId('publicSubmitSuccess');
       success.innerHTML = '<strong>Case submitted successfully.</strong><br>Your tracking reference is <b>' + trackingCode + '</b>. Save it to check your case status.';
       success.hidden = false;
+      Promise.resolve(window.__refreshOfficerCases?.()).catch(() => {});
     } catch (error) {
       if (storedPaths.length) await videoSupabase.storage.from(VIDEO_BUCKET).remove(storedPaths);
       formError.textContent = error.message || 'The case could not be submitted.';
