@@ -1,0 +1,13 @@
+.public-faq{margin:24px 0;border:1px solid #d8e5ee;border-radius:15px;padding:18px;background:#f5f9fc;color:#233b4e}
+.public-faq h2{color:#0b3d91;margin:0 0 14px;font-size:23px}
+.faq-item{background:white;border:1px solid #d6e3ec;border-radius:9px;margin-top:8px;overflow:hidden}
+.faq-question{display:flex;justify-content:space-between;gap:10px;width:100%;border:0;background:white;color:#0b3d91;text-align:left;font:700 15px system-ui;padding:13px;cursor:pointer}
+.faq-question:after{content:"+";color:#0e777a}.faq-question[aria-expanded=true]:after{content:"−"}
+.faq-answer{padding:0 13px 13px;margin:0;line-height:1.6}
+.public-access-footer .privacy-link{margin-left:14px}
+.officer-privacy-page #loginGate,.officer-privacy-page #appLayout,.officer-privacy-page .app-footer,.officer-privacy-page .dh-whatsapp,.officer-privacy-page .afya-image-carousel{display:none!important}
+.officer-privacy-page body{min-height:100vh;display:grid;place-items:start center;padding:20px;background:#f3f7fa}
+.privacy-page{width:min(680px,100%);border-radius:16px;background:white;padding:clamp(20px,5vw,36px);box-shadow:0 6px 25px #0b3d9118;color:#233b4e;line-height:1.7}
+.privacy-logo img{width:min(230px,100%);height:auto}.privacy-page h1{color:#0b3d91;line-height:1.2}
+.privacy-contacts{display:flex;flex-wrap:wrap;gap:14px}.privacy-contacts a{color:#0b3d91;font-weight:700}
+@media(max-width:650px){.public-faq{padding:12px}}

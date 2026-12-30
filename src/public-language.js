@@ -1,6 +1,20 @@
 import './public-language.css';
 
 const sw = {
+  "How do I register for SHA?": "Ninawezaje kujisajili kwa SHA?",
+  "Come to our desk at JOOTRH with your National ID and phone, or submit Request Help and we will call you.": "Kuja dawati letu JOOTRH na kitambulisho chako na simu, au tuma Omba Msaada tutakupigia.",
+  "Can I add my children to SHA?": "Ninaweza kuwaongeza watoto wangu kwa SHA?",
+  "Yes. Bring their birth certificates and we will add them as dependants.": "Ndiyo. Leta vyeti vyao vya kuzaliwa tutawaongeza.",
+  "What if I do not have a National ID?": "Nifanye nini ikiwa sina kitambulisho cha taifa?",
+  "We also help with ID applications at our desk. Bring your birth certificate.": "Tunasaidia pia maombi ya kitambulisho. Leta cheti chako cha kuzaliwa.",
+  "How much do Afyalink services cost?": "Huduma za Afyalink zinagharimu kiasi gani?",
+  "Our guidance is free. Official government charges, where they apply, will be explained before you pay.": "Mwongozo wetu ni bure. Ada rasmi za serikali, zikiwepo, tutakueleza kabla ya kulipa.",
+  "Where are you located?": "Mko wapi?",
+  "JOOTRH, Jaramogi Oginga Odinga Teaching and Referral Hospital, Kisumu. We operate 24/7.": "JOOTRH, Kisumu. Tunafanya kazi saa 24 kila siku.",
+  "Can you help me on phone?": "Mnaweza kunisaidia kwa simu?",
+  "Yes. Call 0743162843 or 0712691911, or tap the WhatsApp button.": "Ndiyo. Piga 0743162843 au 0712691911, au bonyeza kitufe cha WhatsApp.",
+  "Frequently Asked Questions": "Maswali Yanayoulizwa Mara kwa Mara",
+  "Privacy Policy": "Sera ya Faragha",
   'Open':'Fungua','No waiting':'Hakuna kusubiri','15 minutes':'Dakika 15','30 minutes':'Dakika 30','1 hour+':'Saa 1 au zaidi',
   'WhatsApp':'WhatsApp','Choose a WhatsApp line':'Chagua namba ya WhatsApp','Chat on WhatsApp':'Sogea kwenye WhatsApp',
   'Zoom in':'Kuza','Zoom out':'Punguza','Close':'Funga','Install Afyalink':'Sakinisha Afyalink',

@@ -29,7 +29,7 @@ function officerContainer(title) {
 }
 async function updateBadge() {
   const badge = $('helpRequestCount'); if (!badge || $('appLayout')?.hidden) return;
-  try { const sb = await client(); const { count, error } = await sb.from('help_requests').select('status', { count: 'exact', head: true }).eq('status', 'New'); if (!error) { badge.textContent = String(count || 0); badge.hidden = !count; } } catch {}
+  try { const sb = await client(); const { count, error } = await sb.from('help_requests').select('status', { count: 'exact', head: true }).eq('status', 'New'); if (!error) { badge.textContent = String(count || 0); badge.hidden = false; } } catch {}
 }
 async function loadDesk() {
   const sb = await client(); const { data, error } = await sb.from('desk_status').select('id,status,waiting_time').eq('id', 1).maybeSingle();

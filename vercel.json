@@ -39,6 +39,10 @@
     {
       "source": "/officer-access",
       "destination": "/index.html"
+    },
+    {
+      "source": "/privacy",
+      "destination": "/index.html"
     }
   ]
 }
