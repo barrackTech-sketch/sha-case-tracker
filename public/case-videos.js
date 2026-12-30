@@ -1,3 +1,5 @@
+import { openCaseReels } from './case-reels.js';
+
 const videoSupabase = window.sb;
 const VIDEO_BUCKET = 'case-videos';
 const VIDEO_LIMIT = 100 * 1024 * 1024;
@@ -65,12 +67,20 @@ function makeTrackingCode() {
   return 'SHA-2026-' + [...bytes].map(value => alphabet[value % alphabet.length]).join('');
 }
 
+const publicVideoInput = byId('publicCaseVideo');
+if (publicVideoInput) {
+  publicVideoInput.multiple = true;
+  const label = document.querySelector('label[for="publicCaseVideo"]');
+  if (label) label.textContent = 'Videos (optional)';
+  const hint = publicVideoInput.nextElementSibling;
+  if (hint?.tagName === 'SMALL') hint.textContent = 'Choose multiple MP4, MOV, or WebM files. Maximum 100 MB each.';
+}
 const citizenForm = byId('publicSubmitForm');
 if (citizenForm) {
   const defaultSubmit = citizenForm.onsubmit;
   citizenForm.onsubmit = async event => {
-    const file = byId('publicCaseVideo')?.files?.[0];
-    if (!file) return defaultSubmit?.call(citizenForm, event);
+    const files = [...(byId('publicCaseVideo')?.files || [])];
+    if (!files.length) return defaultSubmit?.call(citizenForm, event);
     event.preventDefault();
     const formError = byId('publicSubmitError');
     const categoryError = byId('publicCategoryError');
@@ -80,7 +90,7 @@ if (citizenForm) {
     formError.hidden = true;
     categoryError.textContent = '';
     categoryError.hidden = true;
-    const validation = validateVideo(file);
+    const validation = files.map(validateVideo).find(Boolean);
     if (validation) { formError.textContent = validation; formError.hidden = false; return; }
     if (!categories.length) {
       categoryError.textContent = 'Choose at least one case type.';
@@ -92,9 +102,14 @@ if (citizenForm) {
     const originalLabel = button.textContent;
     button.disabled = true;
     button.textContent = 'Uploading video…';
+    const storedPaths = [];
     try {
       const trackingCode = makeTrackingCode();
-      const storedPath = await uploadVideo(trackingCode, file, progress);
+      for (const [index, file] of files.entries()) {
+        await uploadVideo(trackingCode, file, progress).then(path => storedPaths.push(path));
+        const label = progress?.querySelector('span');
+        if (label) label.textContent = 'Uploaded video ' + (index + 1) + ' of ' + files.length;
+      }
       button.textContent = 'Saving case…';
       const idNumber = byId('publicIdNumber').value.trim();
       const details = byId('publicDescription').value.trim();
@@ -108,16 +123,14 @@ if (citizenForm) {
         status: 'Received'
       };
       const { error } = await videoSupabase.from('cases').insert(row);
-      if (error) {
-        await videoSupabase.storage.from(VIDEO_BUCKET).remove([storedPath]);
-        throw error;
-      }
+      if (error) throw error;
       citizenForm.reset();
       progress.hidden = true;
       const success = byId('publicSubmitSuccess');
       success.innerHTML = '<strong>Case submitted successfully.</strong><br>Your tracking reference is <b>' + trackingCode + '</b>. Save it to check your case status.';
       success.hidden = false;
     } catch (error) {
+      if (storedPaths.length) await videoSupabase.storage.from(VIDEO_BUCKET).remove(storedPaths);
       formError.textContent = error.message || 'The case could not be submitted.';
       formError.hidden = false;
     } finally {
@@ -139,37 +152,55 @@ async function refreshCaseVideo(trackingCode) {
   const errorNode = section.querySelector('.video-error');
   content.innerHTML = '<p class="video-empty">Loading case video…</p>';
   errorNode.textContent = '';
-  const { data, error } = await videoSupabase.storage.from(VIDEO_BUCKET).list(trackingCode, { limit: 100, sortBy: { column: 'created_at', order: 'desc' } });
+  const data = [];
+  let error;
+  for (let offset = 0; ; offset += 100) {
+    const result = await videoSupabase.storage.from(VIDEO_BUCKET).list(trackingCode, { limit: 100, offset, sortBy: { column: 'created_at', order: 'desc' } });
+    if (result.error) { error = result.error; break; }
+    data.push(...(result.data || []));
+    if ((result.data || []).length < 100) break;
+  }
   if (error) {
     content.innerHTML = '<p class="video-empty">Video could not be loaded.</p>';
     errorNode.textContent = storageErrorMessage(error);
     return;
   }
   const objects = (data || []).filter(item => /\.(mp4|mov|webm)$/i.test(item.name)).sort((a, b) => Date.parse(b.created_at || 0) - Date.parse(a.created_at || 0));
-  const current = objects[0];
-  if (!current) {
+  if (!objects.length) {
     section.dataset.videoPath = '';
     content.innerHTML = '<p class="video-empty">No video uploaded</p>';
     section.querySelector('#removeCaseVideo').hidden = true;
     return;
   }
-  const path = trackingCode + '/' + current.name;
-  const { data: signed, error: signedError } = await videoSupabase.storage.from(VIDEO_BUCKET).createSignedUrl(path, 3600);
-  if (signedError || !signed?.signedUrl) {
-    content.innerHTML = '<p class="video-empty">Video could not be played.</p>';
-    errorNode.textContent = storageErrorMessage(signedError || new Error('Could not create a secure video link.'));
-    return;
+  section.dataset.videoPath = '';
+  section.querySelector('#removeCaseVideo').hidden = true;
+  const entries = await Promise.all(objects.map(async object => {
+    const path = trackingCode + '/' + object.name;
+    const { data: signed, error: signedError } = await videoSupabase.storage.from(VIDEO_BUCKET).createSignedUrl(path, 3600);
+    if (signedError || !signed?.signedUrl) return null;
+    const entry = document.createElement('div');
+    const video = document.createElement('video');
+    video.className = 'case-video-player'; video.controls = true; video.playsInline = true;
+    video.preload = 'metadata'; video.poster = posterData(); video.src = signed.signedUrl;
+    video.addEventListener('play', () => content.querySelectorAll('video').forEach(other => { if (other !== video) other.pause(); }));
+    const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'btn'; remove.textContent = 'Remove video';
+    remove.onclick = async () => {
+      remove.disabled = true; errorNode.textContent = '';
+      const { error } = await videoSupabase.storage.from(VIDEO_BUCKET).remove([path]);
+      if (error) { errorNode.textContent = storageErrorMessage(error); remove.disabled = false; }
+      else await refreshCaseVideo(trackingCode);
+    };
+    entry.append(video, remove); return entry;
+  }));
+  if (section !== byId('caseVideoSection') || mountedVideoCode !== trackingCode) return;
+  content.replaceChildren(...entries.filter(Boolean));
+  const videos = [...content.querySelectorAll('video')];
+  if (videos.length) {
+    const watch = document.createElement('button'); watch.type = 'button'; watch.className = 'btn primary'; watch.textContent = 'Watch case videos';
+    watch.onclick = () => openCaseReels(videos.map(video => ({ url: video.src, poster: video.poster })));
+    content.prepend(watch);
   }
-  section.dataset.videoPath = path;
-  const video = document.createElement('video');
-  video.className = 'case-video-player';
-  video.controls = true;
-  video.playsInline = true;
-  video.preload = 'metadata';
-  video.poster = posterData();
-  video.src = signed.signedUrl;
-  content.replaceChildren(video);
-  section.querySelector('#removeCaseVideo').hidden = false;
+  if (entries.some(entry => !entry)) errorNode.textContent = 'Some videos could not be played.';
 }
 
 let mountedVideoCode = '';
@@ -184,31 +215,31 @@ function mountVideoPanel() {
     created = true;
     section.id = 'caseVideoSection';
     section.className = 'case-video-section';
-    section.innerHTML = '<div class="sectiontitle">Case video</div><div class="case-video-card"><div class="case-video-content"></div><div class="video-error" role="alert"></div><div class="case-video-controls"><label class="btn" for="caseVideoFile">Add or replace video</label><input id="caseVideoFile" type="file" accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"><button type="button" id="removeCaseVideo" class="btn" hidden>Remove video</button></div><div class="video-progress-wrap" id="officerVideoProgress" hidden><progress max="100" value="0"></progress><span>Uploading video: 0%</span></div><small class="video-upload-hint">MP4, MOV, or WebM. Maximum size 100 MB.</small></div>';
+    section.innerHTML = '<div class="sectiontitle">Case videos</div><div class="case-video-card"><div class="case-video-content"></div><div class="video-error" role="alert"></div><div class="case-video-controls"><label class="btn" for="caseVideoFile">Add videos</label><input id="caseVideoFile" type="file" multiple accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm"><button type="button" id="removeCaseVideo" class="btn" hidden>Remove video</button></div><div class="video-progress-wrap" id="officerVideoProgress" hidden><progress max="100" value="0"></progress><span>Uploading video: 0%</span></div><small class="video-upload-hint">MP4, MOV, or WebM. Maximum size 100 MB per video.</small></div>';
     const issue = detail.querySelector('.issuebox');
     if (issue) issue.insertAdjacentElement('afterend', section); else detail.append(section);
     section.querySelector('#caseVideoFile').addEventListener('change', async event => {
-      const file = event.target.files?.[0];
+      const files = [...(event.target.files || [])];
       const errorNode = section.querySelector('.video-error');
-      if (!file) return;
+      if (!files.length) return;
       errorNode.textContent = '';
-      const validation = validateVideo(file);
+      const validation = files.map(validateVideo).find(Boolean);
       if (validation) { errorNode.textContent = validation; event.target.value = ''; return; }
-      const oldPath = section.dataset.videoPath;
       const code = detail.querySelector('.detailid')?.textContent.trim();
-      const removeButton = section.querySelector('#removeCaseVideo');
-      removeButton.disabled = true;
+      event.target.disabled = true;
       try {
-        const newPath = await uploadVideo(code, file, byId('officerVideoProgress'));
-        if (oldPath) {
-          const { error } = await videoSupabase.storage.from(VIDEO_BUCKET).remove([oldPath]);
-          if (error) throw error;
+        for (const [index, file] of files.entries()) {
+          await uploadVideo(code, file, byId('officerVideoProgress'));
+          const label = byId('officerVideoProgress')?.querySelector('span');
+          if (label) label.textContent = 'Uploaded video ' + (index + 1) + ' of ' + files.length;
         }
         await refreshCaseVideo(code);
       } catch (error) {
         errorNode.textContent = storageErrorMessage(error);
+        await refreshCaseVideo(code);
       } finally {
-        removeButton.disabled = false;
+        event.target.disabled = false;
+        byId('officerVideoProgress').hidden = true;
         event.target.value = '';
       }
     });
