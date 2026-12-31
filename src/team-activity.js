@@ -11,7 +11,7 @@ function select(values) {
 }
 function field(label, input) { const f = el('label','ta-field'); f.append(el('span','',label),input); return f; }
 const sources = [
-  ['activity_logs','officer_name,action,target_type,target_name,details,old_value,new_value,created_at','created_at'],
+  ['activity_logs','officer_name,officer_role,action,target_type,target_name,details,old_value,new_value,created_at','created_at'],
   ['officer_profiles','full_name,job_title,approved,is_on_duty,updated_at','updated_at'],
   ['job_applications','full_name,job_position,status,updated_at','updated_at'],
   ['help_requests','full_name,service,status,updated_at','updated_at'],
@@ -68,7 +68,7 @@ function normalize(table, r, dateColumn) {
     type = 'Content'; name = r.title || r.caption || r.service || (table === 'testimonials' ? 'Testimonial' : 'Gallery photo');
     sentence = (table === 'gallery_photos' ? 'Gallery photo' : table === 'testimonials' ? 'Testimonial' : 'Public video') + ' added: ' + name; tone = 'green';
   }
-  return { at,type,name,sentence,tone,details,oldValue,newValue,actor,source:table };
+  return { at,type,name,sentence,tone,details,oldValue,newValue,actor,role:r.officer_role || '',source:table };
 }
 async function fetchSource(sb, [table,columns,dateColumn]) {
   let selected = columns, date = dateColumn, rows = [];
@@ -104,7 +104,7 @@ export function renderTeamActivity(container, back) {
   filters.append(field('Search',search),field('Type',type),field('Date',period));
   const feedback = el('p','ta-feedback'); feedback.setAttribute('role','status');
   const list = el('div','ta-list'), more = button('Load More'); more.hidden = true;
-  root.append(el('h2','','Team Activity'),toolbar,el('p','ta-hint','Current record snapshots appear alongside recorded activity. Snapshot dates show the last update, or creation time when no update field is available. They do not form a complete change history.'),summary,filters,feedback,list,more);
+  root.append(el('h2','','Team Activity'),toolbar,el('p','ta-hint','Recorded dashboard activity, newest first.'),summary,filters,feedback,list,more);
   container.replaceChildren(root);
   let rows = [], filtered = [], limit = 50, busy = false, stopped = false, timer;
   function stop() { stopped = true; clearInterval(timer); }
@@ -123,7 +123,7 @@ export function renderTeamActivity(container, back) {
       const body = el('div','ta-item-body'); body.append(el('strong','',row.sentence),el('small','',dateLabel(row.at) + ' · ' + ago(row.at)));
       head.append(el('span','ta-avatar',initials),el('span','ta-dot '+row.tone),body);
       const info = el('dl','ta-details');
-      [['Type',row.type],['Target',row.name],['Officer',row.actor],['Details',row.details],['Old value',shortValue(row.oldValue)],['New value',shortValue(row.newValue)],['Source',row.source]].forEach(([label,value]) => {
+      [['Type',row.type],['Target',row.name],['Officer',row.actor],['Staff level',row.role],['Details',row.details],['Old value',shortValue(row.oldValue)],['New value',shortValue(row.newValue)],['Source',row.source]].forEach(([label,value]) => {
         if (value) { const pair = el('div'); pair.append(el('dt','',label),el('dd','',value)); info.append(pair); }
       });
       item.append(head,info); list.append(item);
@@ -137,17 +137,18 @@ export function renderTeamActivity(container, back) {
     busy = true; refresh.disabled = true; feedback.textContent = 'Loading activity…';
     try {
       const sb = window.sb; if (!sb) throw Error('The data service is unavailable.');
-      const results = await Promise.allSettled(sources.map(source => fetchSource(sb,source)));
+      const logSources = sources.filter(source=>source[0] === 'activity_logs');
+      const results = await Promise.allSettled(logSources.map(source => fetchSource(sb,source)));
       if (stopped || !root.isConnected) return;
       const errors = results.filter(result => result.status === 'rejected');
       rows = results.flatMap(result => result.status === 'fulfilled' ? result.value : []).sort((a,b) => millis(b.at)-millis(a.at));
-      const unavailable = new Set(sources.filter((_,i) => results[i].status === 'rejected').map(source => source[0]));
+      const unavailable = new Set(logSources.filter((_,i) => results[i].status === 'rejected').map(source => source[0]));
       const today = dayKey(Date.now()), todayRows = rows.filter(row => dayKey(row.at) === today);
       const active = new Set(todayRows.filter(row => row.source === 'activity_logs' && row.actor).map(row => row.actor));
       const summaryValues = [
-        ['Activities Today',unavailable.size ? 'Partial: ' + todayRows.length : todayRows.length],['Team Members Active Today',unavailable.has('activity_logs') ? '—' : active.size],
-        ['Pending Applications',unavailable.has('job_applications') ? '—' : rows.filter(row => row.source === 'job_applications' && row.sentence.endsWith(' · Applied')).length],
-        ['Open Help Requests',unavailable.has('help_requests') ? '—' : rows.filter(row => row.source === 'help_requests' && / · (New|Called)$/.test(row.sentence)).length]
+        ['Activities Today',unavailable.size ? '-' : todayRows.length],
+        ['Team Members Active Today',unavailable.size ? '-' : active.size],
+        ['Recorded Actions',unavailable.size ? '-' : rows.length]
       ];
       summary.replaceChildren(...summaryValues.map(([label,value]) => {
         const card = el('article','ta-stat'); card.append(el('span','',label),el('strong','',String(value))); return card;

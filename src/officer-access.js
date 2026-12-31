@@ -2,7 +2,7 @@ import './officer-access.css';
 
 const path = location.pathname.replace(/\/+$/, '') || '/';
 const gate = document.getElementById('loginGate');
-if (path === '/officer' && gate) {
+if (['/officer','/admin'].includes(path) && gate) {
   document.getElementById('publicHomePanel').hidden = true;
   document.getElementById('loginPanel').hidden = false;
 }

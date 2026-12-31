@@ -1,10 +1,11 @@
 import './officer-profiles.css';
+import {findProfile,staffBadge} from './staff-level.js';
 
 const $ = id => document.getElementById(id);
 const titles = ['Registration Officer','Customer Care Officer','Data Entry Officer','Field Mobilizer','ICT Support Officer','Team Leader','Volunteer'];
 const languages = ['English','Kiswahili','Dholuo','Other'];
 const shifts = ['Day','Night','Rotating','24/7 On Call'];
-const columns = 'id,user_id,full_name,job_title,station,phone,whatsapp,photo_url,bio,skills,languages,shift,is_on_duty,approved,is_admin,created_at,updated_at';
+const columns = 'id,user_id,role,full_name,job_title,station,phone,whatsapp,photo_url,bio,skills,languages,shift,is_on_duty,approved,is_admin,created_at,updated_at';
 const publicColumns = 'full_name,job_title,station,phone,whatsapp,photo_url,bio,languages,is_on_duty';
 let currentUser = null, admin = false, layoutObserver, presenceTimer, lastSeenAvailable = false;
 function el(tag, cls = '', text = '') {
@@ -52,8 +53,7 @@ function adminMenu() {
 }
 function stop() { clearInterval(presenceTimer); presenceTimer = null; currentUser = null; admin = false; lastSeenAvailable = false; adminMenu(); }
 async function ownProfile(user) {
-  const sb = await client(); const { data, error } = await sb.from('officer_profiles').select(columns).eq('user_id',user.id).maybeSingle();
-  if (error) throw error; return data;
+  const sb = await client(); return findProfile(sb,user.id,columns);
 }
 async function refreshAdmin() {
   const user = currentUser; if (!user) return;
@@ -155,10 +155,10 @@ async function renderProfile(container) {
           phone:phone.value.trim() || null,whatsapp:whatsapp.value.trim() || null,bio:bio.value.trim(),
           skills:skills.value.trim(),languages:checks.filter(([,box]) => box.checked).map(([lang]) => lang),
           shift:shift.value || null,is_on_duty:duty.checked,photo_url:photoUrl,updated_at:new Date().toISOString()};
-        const query = profile ? sb.from('officer_profiles').update(values).eq('user_id',user.id)
-          : sb.from('officer_profiles').insert({...values,user_id:user.id,approved:false});
+        const query = profile ? sb.from('officer_profiles').update({...values,user_id:user.id}).eq('id',profile.id)
+          : sb.from('officer_profiles').insert({...values,id:user.id,user_id:user.id,approved:false});
         const { error } = await query; if (error) throw error;
-        profile = { ...(profile || {}), ...values, user_id:user.id, approved:profile?.approved === true };
+        profile = { ...(profile || {id:user.id}), ...values, user_id:user.id, approved:profile?.approved === true };
         badge.className = 'op-approval' + (profile.approved ? ' approved' : '');
         badge.textContent = profile.approved ? 'Approved - Visible to Citizens' : 'Pending Approval';
         if (previewUrl) URL.revokeObjectURL(previewUrl);
@@ -211,7 +211,7 @@ async function renderAdmin(container, activity = false) {
       if (isPage(pageTitle)) renderTeamActivity(container, () => $('officerProfilesNav')?.click());
       return;
     }
-    let rows = await allProfiles(); if (!isPage(pageTitle)) return;
+    let rows = (await allProfiles()).filter(row=>String(row.full_name || '').trim()); if (!isPage(pageTitle)) return;
     const filters = el('div','op-filters'), grid = el('div','op-grid'), feedback = el('p','op-message'); feedback.setAttribute('role','status');
     let filter = 'Pending';
     function draw() {
@@ -220,7 +220,7 @@ async function renderAdmin(container, activity = false) {
       grid.replaceChildren();
       if (!shown.length) grid.append(el('p','op-message','No profiles in this filter.'));
       shown.forEach(row => {
-        const card = el('article','op-card'); card.append(profileHeading(row),approvalBadge(row.approved === true));
+        const card = el('article','op-card'); card.append(profileHeading(row),staffBadge(row.role),approvalBadge(row.approved === true));
         const actions = el('div','op-actions');
         async function change(values) {
           actions.querySelectorAll('button').forEach(b => { b.disabled = true; }); message(feedback,'Saving.');

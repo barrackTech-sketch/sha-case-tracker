@@ -1,0 +1,21 @@
+.workspace-title{font-weight:750;color:#0b3d91;font-size:15px;white-space:nowrap}
+#appLayout[data-workspace] .navlabel,#appLayout[data-workspace] .quicklinks,#appLayout[data-workspace] .sidebottom{display:none}
+#appLayout[data-workspace="officer"] .nav button:not([data-page="dashboard"]):not([data-page="help-requests"]):not([data-page="appointments"]):not([data-page="profile"]){display:none!important}
+#appLayout[data-workspace="admin"] .nav button:not([data-page="dashboard"]):not([data-page="help-requests"]):not([data-page="appointments"]):not([data-page="applications"]):not([data-page="officer-profiles"]):not([data-page="team-activity"]):not([data-page="gallery"]):not([data-page="stories"]):not([data-page="workspace-videos"]):not([data-page="about"]):not([data-page="desk-status"]):not([data-page="reports"]):not([data-page="profile"]){display:none!important}
+#appLayout[data-workspace] .headuser .avatar{overflow:hidden;flex-shrink:0}
+#appLayout[data-workspace] .headuser .avatar img{width:100%;height:100%;object-fit:cover}
+.workspace-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 24px}
+.workspace-card{background:var(--workspace-card,#fff);border:1px solid #d9e5ee;border-radius:16px;padding:20px;box-shadow:0 4px 18px #0b3d9110;color:#16334d}
+.workspace-card-top{display:flex;align-items:center;gap:10px;font-weight:650;font-size:14px}
+.workspace-icon{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:#e0f4f2;color:#087d79;font-size:21px;flex-shrink:0}
+.workspace-value{display:block;font-size:30px;line-height:1.3;color:#0b3d91;margin-top:12px}
+#appLayout[data-workspace] .welcome .actions{display:none}
+#appLayout[data-workspace] .dashboard-banner,#appLayout[data-workspace] .dashboard-stats{display:none}
+@media(max-width:850px){.workspace-cards{grid-template-columns:repeat(2,minmax(0,1fr))}.workspace-title{font-size:12px}}
+@media(max-width:650px){.workspace-card{padding:12px}.workspace-cards{gap:8px}.workspace-value{font-size:22px}.workspace-icon{width:30px;height:30px;font-size:16px}.workspace-card-top{font-size:12px;gap:6px}#appLayout[data-workspace] .workspace-title{display:none}#appLayout[data-workspace] .headuser .avatar{display:grid!important}}
+
+#appLayout[data-workspace] .legacy-nav{display:none!important}
+#appLayout[data-workspace] .workspace-nav button{display:flex}
+#appLayout[data-workspace] .workspace-nav button[hidden]{display:none!important}
+.workspace-upload{margin:0 0 20px}
+#appLayout[data-workspace] .workspace-title{padding-left:10px;border-left:1px solid #d9e5ee}
