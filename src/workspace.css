@@ -44,3 +44,5 @@
 .admin-today-metrics{grid-template-columns:repeat(5,minmax(0,1fr))}
 
 .case-search-wrap{position:relative;display:flex;align-items:center;min-width:0}.case-search-wrap .search{padding-right:36px}.case-search-wrap button{position:absolute;right:8px;border:0;background:transparent;font-size:22px;color:#52697a;cursor:pointer}.case-search-wrap button[hidden]{display:none!important}#appLayout:not([data-workspace="admin"]) [data-export="cases"]{display:none!important}
+
+#appLayout:not([data-workspace="admin"]) .auto-assign-control{display:none!important}.auto-assign-dialog{border:1px solid #cbdde7;border-radius:15px;padding:20px;width:min(420px,calc(100% - 28px));color:#16334d;background:#fff}.auto-assign-dialog::backdrop{background:#102b48aa}.auto-assign-dialog h2{margin:0 0 10px;color:#0b3d91}.auto-assign-actions{display:flex;justify-content:flex-end;gap:8px}.auto-assign-feedback{font-size:13px;color:#27635c;margin:8px 0}
