@@ -169,10 +169,12 @@ async function renderProfile(container) {
     };
   } catch (error) { if (isPage('My Profile')) container.replaceChildren(el('p','op-message op-error',error.message || 'Profile could not be loaded.')); }
 }
-async function allProfiles(withPresence = false) {
-  const sb = await client(), rows = [];
+async function allProfiles(withPresence = false, withDevice = false) {
+  const sb = await client(); let rows = [], deviceColumns = withDevice;
   for (let offset = 0; ; offset += 1000) {
-    const { data, error } = await sb.from('officer_profiles').select(columns + (withPresence && lastSeenAvailable ? ',last_seen_at' : '')).order('created_at',{ascending:false}).range(offset,offset+999);
+    const selection = columns + (deviceColumns ? ',device_id,last_device,last_seen_at' : withPresence && lastSeenAvailable ? ',last_seen_at' : '');
+    const { data, error } = await sb.from('officer_profiles').select(selection).order('created_at',{ascending:false}).range(offset,offset+999);
+    if (error && deviceColumns && ['42703','PGRST204'].includes(error.code)) { deviceColumns = false; rows = []; offset = -1000; continue; }
     if (error) throw error; rows.push(...(data || [])); if ((data || []).length < 1000) return rows;
   }
 }
@@ -211,7 +213,7 @@ async function renderAdmin(container, activity = false) {
       if (isPage(pageTitle)) renderTeamActivity(container, () => $('officerProfilesNav')?.click());
       return;
     }
-    let rows = (await allProfiles()).filter(row=>String(row.full_name || '').trim()); if (!isPage(pageTitle)) return;
+    let rows = (await allProfiles(false,true)).filter(row=>String(row.full_name || '').trim()); if (!isPage(pageTitle)) return;
     const filters = el('div','op-filters'), grid = el('div','op-grid'), feedback = el('p','op-message'); feedback.setAttribute('role','status');
     let filter = 'Pending';
     function draw() {
@@ -221,6 +223,14 @@ async function renderAdmin(container, activity = false) {
       if (!shown.length) grid.append(el('p','op-message','No profiles in this filter.'));
       shown.forEach(row => {
         const card = el('article','op-card'); card.append(profileHeading(row),staffBadge(row.role),approvalBadge(row.approved === true));
+        const device = el('div','op-device');
+        const seen = Date.parse(row.last_seen_at || '');
+        if (!row.last_device && !row.device_id && !Number.isFinite(seen)) device.append(el('p','op-detail','No device recorded yet'));
+        else {
+          device.append(el('p','op-detail','Device: ' + (row.last_device || 'Not recorded')),el('p','op-detail','Device code: ' + (row.device_id || 'Not recorded')),
+            el('p','op-detail','Last seen: ' + (Number.isFinite(seen) ? new Intl.DateTimeFormat('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'medium',timeStyle:'short'}).format(seen) : 'Never')));
+        }
+        card.append(device);
         const actions = el('div','op-actions');
         async function change(values) {
           actions.querySelectorAll('button').forEach(b => { b.disabled = true; }); message(feedback,'Saving.');
