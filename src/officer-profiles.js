@@ -1,5 +1,6 @@
 import './officer-profiles.css';
 import {findProfile,staffBadge} from './staff-level.js';
+import {saveCsv,csvDate} from './case-export.js';
 
 const $ = id => document.getElementById(id);
 const titles = ['Registration Officer','Customer Care Officer','Data Entry Officer','Field Mobilizer','ICT Support Officer','Team Leader','Volunteer'];
@@ -215,6 +216,21 @@ async function renderAdmin(container, activity = false) {
     }
     let rows = (await allProfiles(false,true)).filter(row=>String(row.full_name || '').trim()); if (!isPage(pageTitle)) return;
     const filters = el('div','op-filters'), grid = el('div','op-grid'), feedback = el('p','op-message'); feedback.setAttribute('role','status');
+    const exportButton = btn('Export Officers CSV');
+    exportButton.onclick = async () => {
+      exportButton.disabled = true; message(feedback,'Preparing export.');
+      try {
+        const sb = await client(), officers = [];
+        for (let offset=0; ; offset+=1000) {
+          const {data,error} = await sb.from('officer_profiles').select('full_name,role,station,county,phone,is_on_duty').order('full_name').range(offset,offset+999);
+          if (error) throw error; const page = data || []; officers.push(...page); if (page.length<1000) break;
+        }
+        saveCsv('afyalink-officers-'+csvDate()+'.csv',[['Full name','Role','Station','County','Phone','On duty'],...officers.map(o=>[o.full_name,o.role,o.station,o.county,o.phone,o.is_on_duty ? 'Yes' : 'No'])]);
+        message(feedback,'Officers CSV downloaded.');
+      } catch(error) { message(feedback,error.message || 'Export failed.',true); }
+      finally { exportButton.disabled = false; }
+    };
+    filters.append(exportButton);
     let filter = 'Pending';
     function draw() {
       filters.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed',String(b.textContent === filter)));
