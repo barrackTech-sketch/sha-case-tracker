@@ -19,3 +19,15 @@
 #appLayout[data-workspace] .workspace-nav button[hidden]{display:none!important}
 .workspace-upload{margin:0 0 20px}
 #appLayout[data-workspace] .workspace-title{padding-left:10px;border-left:1px solid #d9e5ee}
+
+@media(max-width:760px){
+#appLayout[data-workspace] .topbar{height:auto;min-height:0;padding:8px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#appLayout[data-workspace] .headidentity{width:100%;min-width:0;gap:8px}
+#appLayout[data-workspace] .workspace-title{display:inline;font-size:14px;padding-left:8px;white-space:normal}
+#appLayout[data-workspace] .topright{width:100%;min-width:0;display:flex;flex-wrap:wrap;align-items:center;gap:7px}
+#appLayout[data-workspace] .headuser{display:flex;flex:1 1 auto;min-width:0;padding:0;border:0;gap:6px;flex-wrap:wrap}
+#appLayout[data-workspace] .headuser strong{max-width:none;overflow-wrap:anywhere;font-size:12px}
+#appLayout[data-workspace] .headuser .avatar{display:grid!important;width:30px;height:30px}
+#appLayout[data-workspace] .logout-btn{margin-left:auto;flex:0 0 auto;font-size:12px;padding:8px 10px}
+#appLayout[data-workspace] .password-change-btn{flex:0 0 auto}
+}

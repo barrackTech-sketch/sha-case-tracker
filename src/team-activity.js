@@ -68,7 +68,8 @@ function normalize(table, r, dateColumn) {
     type = 'Content'; name = r.title || r.caption || r.service || (table === 'testimonials' ? 'Testimonial' : 'Gallery photo');
     sentence = (table === 'gallery_photos' ? 'Gallery photo' : table === 'testimonials' ? 'Testimonial' : 'Public video') + ' added: ' + name; tone = 'green';
   }
-  return { at,type,name,sentence,tone,details,oldValue,newValue,actor,role:r.officer_role || '',source:table };
+  if (actor.trim().toLowerCase() === 'system') sentence = 'System update';
+  return { at,type,name,sentence,tone,details,oldValue,newValue,actor,role:r.officer_role || '',action:r.action || '',targetType:r.target_type || '',source:table };
 }
 async function fetchSource(sb, [table,columns,dateColumn]) {
   let selected = columns, date = dateColumn, rows = [];
@@ -123,8 +124,8 @@ export function renderTeamActivity(container, back) {
       const body = el('div','ta-item-body'); body.append(el('strong','',row.sentence),el('small','',dateLabel(row.at) + ' · ' + ago(row.at)));
       head.append(el('span','ta-avatar',initials),el('span','ta-dot '+row.tone),body);
       const info = el('dl','ta-details');
-      [['Type',row.type],['Target',row.name],['Officer',row.actor],['Staff level',row.role],['Details',row.details],['Old value',shortValue(row.oldValue)],['New value',shortValue(row.newValue)],['Source',row.source]].forEach(([label,value]) => {
-        if (value) { const pair = el('div'); pair.append(el('dt','',label),el('dd','',value)); info.append(pair); }
+      [['Officer',row.actor],['Role',row.role],['Action',row.action],['Target type',row.targetType],['Target name',row.name],['Old value',shortValue(row.oldValue)],['New value',shortValue(row.newValue)],['Details',row.details],['Exact time',new Date(row.at).toLocaleString('en-KE',{timeZone:'Africa/Nairobi',dateStyle:'full',timeStyle:'long'})]].forEach(([label,value]) => {
+        const pair = el('div'); pair.append(el('dt','',label),el('dd','',value == null || value === '' ? '—' : String(value))); info.append(pair);
       });
       item.append(head,info); list.append(item);
     });

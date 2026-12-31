@@ -21,6 +21,8 @@ export async function prepareWorkspace(user) {
   let label = layout.querySelector('.workspace-title');
   if (!label) { label = node('span','workspace-title'); layout.querySelector('.headidentity').append(label); }
   label.textContent = title;
+  const eyebrow = layout.querySelector('.welcome .eyebrow');
+  if (eyebrow) eyebrow.textContent = (profile?.county?.trim() || profile?.station?.trim() || 'Kisumu County') + ' · ' + title;
   const name = profile?.full_name || user.user_metadata?.full_name || user.email || 'Officer';
   $('headerOfficer').textContent = name;
   const avatar = $('headerAvatar');
@@ -46,6 +48,15 @@ export async function prepareWorkspace(user) {
   if (!home || !home.isConnected) {
     home = node('section','workspace-home'); home.id = 'workspaceHome'; home.hidden = true;
     layout.querySelector('.content .welcome').after(home);
+  }
+}
+async function countOnDuty() {
+  let total = 0;
+  for (let offset = 0; ; offset += 1000) {
+    const {data,error} = await window.sb.from('officer_profiles').select('id,is_on_duty').eq('is_on_duty',true).order('id').range(offset,offset+999);
+    if (error) throw error;
+    const rows = data || []; total += rows.length;
+    if (rows.length < 1000) return total;
   }
 }
 function dayString() {
@@ -87,7 +98,7 @@ export function renderWorkspaceHome(show) {
     const appointments = () => count('appointments',q=>q.eq('preferred_date',day));
     const tasks = workspace === 'admin' ? [
       ()=>count('help_requests'),open,appointments,()=>count('job_applications',q=>q.eq('status','Applied')),
-      ()=>count('officer_profiles',q=>q.eq('is_on_duty',true)),()=>count('activity_logs',q=>q.gte('created_at',start).lt('created_at',end))
+      countOnDuty,()=>count('activity_logs',q=>q.gte('created_at',start).lt('created_at',end))
     ] : [
       ()=>Promise.resolve(profile ? (profile.is_on_duty ? 'On duty' : 'Off duty') : 'Not set'),open,appointments,
       ()=>Promise.resolve(profile ? Math.round(['full_name','job_title','station','phone','whatsapp','photo_url','bio','skills','languages','shift'].filter(k=>Array.isArray(profile[k]) ? profile[k].length : Boolean(String(profile[k] || '').trim())).length*10)+'% complete' : 'Not completed')
