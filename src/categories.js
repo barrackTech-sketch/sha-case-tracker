@@ -20,7 +20,7 @@ export const categoryGroups = [
     'Maternity cover issue','Chronic illness treatment approval','Ambulance / emergency transfer',
     'Facility not contracted'
   ]},
-  {name:'Other',items:['Complaint about staff','Suspected fraud','Other']}
+  {name:'Other',items:['Complaint about staff','Suspected fraud','SHA Registration','SHA Activation','Other']}
 ];
 export const caseCategories = categoryGroups.flatMap(group=>group.items);
 export function parseCategories(value) {
