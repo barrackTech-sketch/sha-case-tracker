@@ -1,6 +1,7 @@
 import {findProfile,staffBadge} from './staff-level.js';
 import {listPublicVideos} from './public-video-manager.js';
 import './workspace.css';
+import {createOperationalNotice} from './operational-notice.js';
 
 let profile, workspace, home, refreshId, generation = 0;
 const $ = id => document.getElementById(id);
@@ -90,8 +91,10 @@ export function renderWorkspaceHome(show) {
   });
   const upload = node('button','btn primary workspace-upload','Case Upload'); upload.type='button';
   upload.onclick=()=>document.querySelector('#sidebar [data-action="newcase"]')?.click();
-  home.replaceChildren(grid,upload);
+  const notice = workspace === 'admin' ? createOperationalNotice() : null;
+  home.replaceChildren(...(notice ? [notice.card] : []),grid,upload);
   const load = async () => {
+    notice?.refresh();
     const version = ++generation, day = dayString(), start = day+'T00:00:00+03:00';
     const end = new Date(Date.parse(start)+86400000).toISOString();
     const open = () => count('help_requests',q=>q.in('status',['New','Called']));

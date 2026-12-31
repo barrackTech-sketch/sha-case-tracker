@@ -31,3 +31,6 @@
 #appLayout[data-workspace] .logout-btn{margin-left:auto;flex:0 0 auto;font-size:12px;padding:8px 10px}
 #appLayout[data-workspace] .password-change-btn{flex:0 0 auto}
 }
+
+.workspace-activity-notice{display:grid;text-align:left;width:100%;gap:10px;border:1px solid #e6ae57;border-left:5px solid #d97706;background:#fff5e4;color:#633b08;border-radius:14px;padding:16px 20px;margin:0 0 20px;cursor:pointer;font:inherit}
+.workspace-activity-notice[hidden]{display:none!important}.workspace-notice-title{font-size:18px}.workspace-notice-row{display:grid;gap:3px;padding-top:8px;border-top:1px solid #edcf9e;overflow-wrap:anywhere}.workspace-notice-row small{color:#76521d}.workspace-notice-link{font-size:13px;font-weight:700}
