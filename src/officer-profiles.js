@@ -48,7 +48,7 @@ function dutyBadge(on) {
 }
 function approvalBadge(approved) { return el('span','op-approval' + (approved ? ' approved' : ''),approved ? 'Approved - Visible to Citizens' : 'Pending Approval'); }
 function adminMenu() {
-  const item = $('officerProfilesNav'); if (item) item.hidden = !admin;
+  for (const id of ['officerProfilesNav','teamActivityNav']) { const item = $(id); if (item) item.hidden = !admin; }
 }
 function stop() { clearInterval(presenceTimer); presenceTimer = null; currentUser = null; admin = false; lastSeenAvailable = false; adminMenu(); }
 async function ownProfile(user) {
@@ -84,12 +84,12 @@ export function startPresence(user) {
   heartbeat(); presenceTimer = setInterval(heartbeat,30000);
 }
 export function renderOfficerPage(page) {
-  const title = page === 'profile' ? 'My Profile' : page === 'officer-profiles' ? 'Officer Profiles' : 'Officers';
+  const title = page === 'profile' ? 'My Profile' : page === 'officer-profiles' ? 'Officer Profiles' : page === 'team-activity' ? 'Team Activity' : 'Officers';
   if (!isPage(title)) return;
   $('otherTitle').textContent = title; $('otherText').hidden = true;
   const container = $('otherStats'); container.replaceChildren();
   if (page === 'profile') renderProfile(container);
-  else if (page === 'officer-profiles') renderAdmin(container);
+  else if (page === 'officer-profiles' || page === 'team-activity') renderAdmin(container, page === 'team-activity');
   else renderDirectory(container);
 }
 async function renderProfile(container) {
@@ -201,11 +201,17 @@ async function renderDirectory(container) {
     container.replaceChildren(rows.length ? grid : el('p','op-message','No officer profiles found.'));
   } catch (error) { if (isPage('Officers')) container.replaceChildren(el('p','op-error',error.message)); }
 }
-async function renderAdmin(container) {
+async function renderAdmin(container, activity = false) {
+  const pageTitle = activity ? 'Team Activity' : 'Officer Profiles';
   container.append(el('p','op-message','Loading officer profiles.'));
   try {
     if (!currentUser || (await ownProfile(currentUser))?.is_admin !== true) throw Error('Administrator access is required.');
-    let rows = await allProfiles(); if (!isPage('Officer Profiles')) return;
+    if (activity) {
+      const { renderTeamActivity } = await import('./team-activity.js');
+      if (isPage(pageTitle)) renderTeamActivity(container, () => $('officerProfilesNav')?.click());
+      return;
+    }
+    let rows = await allProfiles(); if (!isPage(pageTitle)) return;
     const filters = el('div','op-filters'), grid = el('div','op-grid'), feedback = el('p','op-message'); feedback.setAttribute('role','status');
     let filter = 'Pending';
     function draw() {
@@ -235,7 +241,7 @@ async function renderAdmin(container) {
     }
     ['Pending','Approved','All'].forEach(value => { const b = btn(value); b.onclick = () => { filter = value; draw(); }; filters.append(b); });
     container.replaceChildren(filters,feedback,grid); draw();
-  } catch (error) { if (isPage('Officer Profiles')) container.replaceChildren(el('p','op-error',error.message || 'Profiles could not be loaded.')); }
+  } catch (error) { if (isPage(pageTitle)) container.replaceChildren(el('p','op-error',error.message || 'Profiles could not be loaded.')); }
 }
 let teamSection, teamLink, teamRequest = 0;
 async function refreshTeam() {

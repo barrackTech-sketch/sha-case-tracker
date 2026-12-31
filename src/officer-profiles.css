@@ -20,3 +20,5 @@
 @media(max-width:650px){.op-form{grid-template-columns:1fr}.op-save{width:100%}}
 @media(prefers-color-scheme:dark){.op-card,.op-team{background:#172c3a;color:#e0ecf4;border-color:#385363}.op-card h3,.op-team h2,.op-field{color:#bbd9ff}.op-role,.op-detail,.op-team-content{color:#a9ddd9}.op-field input,.op-field textarea,.op-field select{background:#203745;color:#f0f5f8;border-color:#496273}.op-message{color:#87dcb9}.op-error{color:#ffb0a9}}
 @media(prefers-reduced-motion:reduce){.op-duty.on .op-dot{animation:none}}
+
+#teamActivityNav[hidden]{display:none!important}
