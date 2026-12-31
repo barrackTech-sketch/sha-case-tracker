@@ -236,7 +236,39 @@ async function renderAdmin(container, activity = false) {
           change({approved:!row.approved});
         };
         const duty = btn(row.is_on_duty ? 'Set Off Duty' : 'Set On Duty'); duty.onclick = () => change({is_on_duty:!row.is_on_duty});
-        actions.append(approval,duty); card.append(actions); grid.append(card);
+        const edit = btn('Edit');
+        edit.onclick = () => {
+          const dialog = el('dialog','op-edit-dialog'), form = el('form','op-edit-form');
+          const heading = el('h2','','Edit officer profile'); heading.id = 'op-edit-heading';
+          dialog.setAttribute('aria-labelledby',heading.id);
+          const fields = [['Full name','full_name'],['Job title','job_title'],['Station','station'],['Phone','phone']].map(([label,key])=>{
+            const control = input(key === 'phone' ? 'tel' : 'text');
+            control.value = row[key] || ''; if (key === 'full_name') control.required = true;
+            return {key,control,wrapper:field(label,control)};
+          });
+          const role = el('p','op-detail','Staff level: ' + (row.role || 'Not set'));
+          const status = el('p','op-message'); status.setAttribute('role','status');
+          const buttons = el('div','op-actions'), save = btn('Save','op-save'), cancel = btn('Cancel');
+          save.type = 'submit'; cancel.onclick = () => dialog.close();
+          buttons.append(save,cancel); form.append(heading,...fields.map(f=>f.wrapper),role,status,buttons);
+          dialog.append(form); document.body.append(dialog);
+          dialog.addEventListener('close',()=>{dialog.remove();edit.focus();},{once:true});
+          form.onsubmit = async event => {
+            event.preventDefault();
+            const values = Object.fromEntries(fields.map(({key,control})=>[key,control.value.trim() || null]));
+            if (!values.full_name) { message(status,'Full name is required.',true); fields[0].control.focus(); return; }
+            save.disabled = cancel.disabled = true; message(status,'Saving profile.');
+            try {
+              const sb = await client();
+              const {error} = await sb.from('officer_profiles').update({...values,updated_at:new Date().toISOString()}).eq('id',row.id);
+              if (error) throw error;
+              Object.assign(row,values); dialog.close(); message(feedback,'Profile saved'); draw(); refreshTeam();
+            } catch (error) { message(status,error.message || 'Profile could not be saved.',true); }
+            finally { save.disabled = cancel.disabled = false; }
+          };
+          dialog.showModal(); fields[0].control.focus();
+        };
+        actions.append(edit,approval,duty); card.append(actions); grid.append(card);
       });
     }
     ['Pending','Approved','All'].forEach(value => { const b = btn(value); b.onclick = () => { filter = value; draw(); }; filters.append(b); });
