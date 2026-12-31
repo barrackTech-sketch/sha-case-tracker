@@ -18,7 +18,7 @@ export function createAdminSummary() {
   const root = node('div','admin-summary-sections');
   const today = node('section','admin-summary-card'); today.append(node('h2','','Today summary'));
   const metrics = node('div','admin-today-metrics'); today.append(metrics);
-  const labels = ['New cases today','Resolved cases today','Officers currently on duty','Pending officer approvals'];
+  const labels = ['New cases today','Resolved cases today','Officers currently on duty','Pending officer approvals','Unassigned cases'];
   const values = labels.map(label=>{
     const item = node('div','admin-today-metric'), value = node('strong','','…');
     item.append(value,node('span','',label)); metrics.append(item); return value;
@@ -41,7 +41,8 @@ export function createAdminSummary() {
       ()=>count('cases',q=>q.gte('created_at',start).lt('created_at',end)),
       ()=>count('cases',q=>q.eq('status','Resolved').gte('updated_at',start).lt('updated_at',end)),
       ()=>count('officer_profiles',q=>q.eq('is_on_duty',true)),
-      ()=>count('officer_profiles',q=>q.or('approved.eq.false,approved.is.null'))
+      ()=>count('officer_profiles',q=>q.or('approved.eq.false,approved.is.null')),
+      ()=>count('cases',q=>q.is('assigned_to',null))
     ];
     Promise.allSettled(jobs.map(fn=>fn())).then(results=>{
       if (version !== request || !root.isConnected) return;
