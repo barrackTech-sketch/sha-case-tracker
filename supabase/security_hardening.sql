@@ -193,7 +193,15 @@ alter table public.announcements enable row level security;
 revoke all on public.announcements from public,anon;
 grant select,insert,update,delete on public.announcements to authenticated;
 create policy announcements_staff_read on public.announcements for select to authenticated using (
-  public.afyalink_is_admin() or (public.afyalink_is_approved_staff() and active is true and (expires_at is null or expires_at >= (now() at time zone 'Africa/Nairobi')::date))
+  public.afyalink_is_admin()
+  OR (
+    public.afyalink_is_approved_staff()
+    AND active IS TRUE
+    AND (
+      expires_at IS NULL
+      OR expires_at >= (now() at time zone 'Africa/Nairobi')::date
+    )
+  )
 );
 create policy announcements_admin_insert on public.announcements for insert to authenticated with check (public.afyalink_is_admin() and created_by=auth.uid());
 create policy announcements_admin_update on public.announcements for update to authenticated using (public.afyalink_is_admin()) with check (public.afyalink_is_admin());
