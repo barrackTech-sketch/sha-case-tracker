@@ -1,4 +1,5 @@
 import { openCaseReels } from './case-reels.js';
+import { normalizeKenyanPhone, validKenyanPhone } from '../src/kenyan-phone.js';
 
 const videoSupabase = window.sb;
 const VIDEO_BUCKET = 'case-videos';
@@ -60,13 +61,6 @@ async function uploadVideo(trackingCode, file, progressElement) {
   });
 }
 
-function makeTrackingCode() {
-  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  const bytes = new Uint8Array(6);
-  crypto.getRandomValues(bytes);
-  return 'SHA-2026-' + [...bytes].map(value => alphabet[value % alphabet.length]).join('');
-}
-
 const publicVideoInput = byId('publicCaseVideo');
 if (publicVideoInput) {
   publicVideoInput.multiple = true;
@@ -85,7 +79,13 @@ if (citizenForm) {
     const formError = byId('publicSubmitError');
     const categoryError = byId('publicCategoryError');
     const progress = byId('publicVideoProgress');
+    byId('publicSubmitSuccess').hidden = true;
     const categories = [...byId('publicCategoryOptions').querySelectorAll('input[type=checkbox]:checked')].map(input => input.value);
+    const name = byId('publicName').value.trim();
+    const phoneInput = byId('publicPhone').value.trim();
+    const countyInput = byId('publicCounty').value.trim();
+    const description = byId('publicDescription').value.trim();
+    const otherIssue = byId('publicOtherIssue')?.value.trim() || '';
     formError.textContent = '';
     formError.hidden = true;
     categoryError.textContent = '';
@@ -98,13 +98,18 @@ if (citizenForm) {
       byId('publicCategoryOptions').querySelector('input').focus();
       return;
     }
+    if (!name) { formError.textContent = 'Full name is required.'; formError.hidden = false; byId('publicName').focus(); return; }
+    if (!validKenyanPhone(phoneInput)) { formError.textContent = 'Enter a valid Kenyan phone number or leave the field empty.'; formError.hidden = false; byId('publicPhone').focus(); return; }
+    if (categories.includes('Other') && !otherIssue) { categoryError.textContent = 'Please describe your issue type.'; categoryError.hidden = false; byId('publicOtherIssue')?.focus(); return; }
     const button = citizenForm.querySelector('[type=submit]');
     const originalLabel = button.textContent;
     button.disabled = true;
     button.textContent = 'Uploading video…';
     const storedPaths = [];
     try {
-      const trackingCode = makeTrackingCode();
+      const { data: trackingCode, error: referenceError } = await videoSupabase.rpc('next_case_reference');
+      if (referenceError) throw referenceError;
+      if (typeof trackingCode !== 'string' || !trackingCode) throw Error('The case reference could not be generated.');
       for (const [index, file] of files.entries()) {
         await uploadVideo(trackingCode, file, progress).then(path => storedPaths.push(path));
         const label = progress?.querySelector('span');
@@ -112,14 +117,13 @@ if (citizenForm) {
       }
       button.textContent = 'Saving case…';
       const idNumber = byId('publicIdNumber').value.trim();
-      const details = byId('publicDescription').value.trim();
       const row = {
         tracking_code: trackingCode,
-        full_name: byId('publicName').value.trim(),
-        phone: byId('publicPhone').value.trim(),
-        county: byId('publicCounty').value.trim(),
+        full_name: name,
+        phone: phoneInput ? '+' + normalizeKenyanPhone(phoneInput) : null,
+        county: countyInput || null,
         category: categories.join(' | '),
-        description: (idNumber ? 'ID number: ' + idNumber + '\n\n' : '') + details,
+        description: ((idNumber ? 'ID number: ' + idNumber + '\n\n' : '') + (categories.includes('Other') ? 'Issue type: ' + otherIssue + '\n\n' : '') + description).trim() || null,
         status: 'Received'
       };
       const { error } = await videoSupabase.from('cases').insert(row);
@@ -127,12 +131,13 @@ if (citizenForm) {
       citizenForm.reset();
       progress.hidden = true;
       const success = byId('publicSubmitSuccess');
-      success.innerHTML = '<strong>Case submitted successfully.</strong><br>Your tracking reference is <b>' + trackingCode + '</b>. Save it to check your case status.';
+      success.innerHTML = '<strong>Case submitted successfully.</strong><br>Your reference number is <b>' + trackingCode + '</b>. Save it to check your case status.';
       success.hidden = false;
       Promise.resolve(window.__refreshOfficerCases?.()).catch(() => {});
     } catch (error) {
+      console.error('Public case submission or video upload failed:', error);
       if (storedPaths.length) await videoSupabase.storage.from(VIDEO_BUCKET).remove(storedPaths);
-      formError.textContent = error.message || 'The case could not be submitted.';
+      formError.textContent = 'We could not submit your case. Please try again or contact support.';
       formError.hidden = false;
     } finally {
       button.disabled = false;
