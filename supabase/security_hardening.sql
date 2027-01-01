@@ -367,41 +367,4 @@ create policy testimonials_admin_delete on public.testimonials for delete to aut
 create policy public_videos_staff_insert on public.public_videos for insert to authenticated with check (public.afyalink_is_approved_staff());
 create policy public_videos_admin_delete on public.public_videos for delete to authenticated using (public.afyalink_is_admin());
 
--- Storage: case evidence and application documents are private. Public buckets
--- are limited to awareness videos and officer/profile/gallery imagery.
-insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values
- ('case-videos', 'case-videos', false, 104857600, array['video/mp4','video/quicktime','video/webm']),
- ('case-videos-private','case-videos-private',false,104857600,array['video/mp4','video/quicktime','video/webm']),
- ('application-docs','application-docs',false,5242880,array['application/pdf','image/jpeg','image/png','image/webp']),
- ('public-videos','public-videos',true,104857600,array['video/mp4','video/quicktime','video/webm']),
- ('officer-photos','officer-photos',true,10485760,array['image/jpeg','image/png','image/webp']),
- ('officer-avatars','officer-avatars',true,10485760,array['image/jpeg','image/png','image/webp']),
- ('officer-media','officer-media',false,104857600,array['image/jpeg','image/png','image/webp','video/mp4','video/quicktime','video/webm'])
-on conflict (id) do update set name=excluded.name,public=excluded.public,file_size_limit=excluded.file_size_limit,allowed_mime_types=excluded.allowed_mime_types;
-
-do $$ declare p record;
-begin
-  for p in select policyname from pg_policies where schemaname='storage' and tablename='objects' loop
-    execute format('drop policy if exists %I on storage.objects',p.policyname);
-  end loop;
-end $$;
-alter table storage.objects enable row level security;
-create policy public_awareness_video_read on storage.objects for select to anon,authenticated using (bucket_id='public-videos');
-create policy public_awareness_video_insert on storage.objects for insert to authenticated with check (bucket_id='public-videos' and public.afyalink_is_approved_staff());
-create policy public_awareness_video_delete on storage.objects for delete to authenticated using (bucket_id='public-videos' and public.afyalink_is_admin());
-create policy officer_photos_read on storage.objects for select to anon,authenticated using (bucket_id in ('officer-photos','officer-avatars'));
-create policy officer_photos_insert on storage.objects for insert to authenticated with check (bucket_id in ('officer-photos','officer-avatars') and public.afyalink_is_approved_staff());
-create policy officer_photos_update on storage.objects for update to authenticated using (bucket_id in ('officer-photos','officer-avatars') and public.afyalink_is_approved_staff()) with check (bucket_id in ('officer-photos','officer-avatars') and public.afyalink_is_approved_staff());
-create policy officer_photos_delete on storage.objects for delete to authenticated using (bucket_id in ('officer-photos','officer-avatars') and public.afyalink_is_admin());
-create policy application_docs_anon_insert on storage.objects for insert to anon with check (bucket_id='application-docs');
-create policy application_docs_admin_read on storage.objects for select to authenticated using (bucket_id='application-docs' and public.afyalink_is_admin());
-create policy application_docs_admin_delete on storage.objects for delete to authenticated using (bucket_id='application-docs' and public.afyalink_is_admin());
-create policy case_videos_staff_read on storage.objects for select to authenticated using (bucket_id in ('case-videos','case-videos-private') and public.afyalink_is_approved_staff());
-create policy case_videos_anon_insert on storage.objects for insert to anon with check (bucket_id in ('case-videos','case-videos-private'));
-create policy case_videos_staff_insert on storage.objects for insert to authenticated with check (bucket_id in ('case-videos','case-videos-private') and public.afyalink_is_approved_staff());
-create policy case_videos_admin_delete on storage.objects for delete to authenticated using (bucket_id in ('case-videos','case-videos-private') and public.afyalink_is_admin());
-create policy internal_media_staff_read on storage.objects for select to authenticated using (bucket_id='officer-media' and public.afyalink_is_approved_staff());
-create policy internal_media_staff_insert on storage.objects for insert to authenticated with check (bucket_id='officer-media' and public.afyalink_is_approved_staff());
-create policy internal_media_admin_delete on storage.objects for delete to authenticated using (bucket_id='officer-media' and public.afyalink_is_admin());
-
 commit;
