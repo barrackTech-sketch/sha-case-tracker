@@ -48,11 +48,11 @@ export async function prepareWorkspace(user) {
   const menu = layout.querySelector('.workspace-nav') || node('nav','nav workspace-nav');
   if (!menu.isConnected) layout.querySelector('#sidebar .nav').before(menu);
   menu.setAttribute('aria-label','Dashboard navigation');
-  const items = workspace === 'admin' ? ['dashboard','help-requests','appointments','applications','officer-profiles','team-activity','announcements','officer-performance','gallery','stories','workspace-videos','about','desk-status','reports','profile'] : ['dashboard','help-requests','appointments','profile'];
+  const items = workspace === 'admin' ? ['dashboard','help-requests','appointments','applications','officer-profiles','team-activity','announcements','officer-performance','team-chat','gallery','stories','workspace-videos','about','desk-status','reports','profile'] : ['dashboard','help-requests','appointments','team-chat','profile'];
   items.forEach(key=>{
     let button=layout.querySelector('.nav button[data-page="'+key+'"]');
-    if(!button && workspace==='admin' && ['announcements','officer-performance'].includes(key)){
-      const label=key==='announcements'?'Announcements':'Officer Performance';
+    if(!button && ((workspace==='admin' && ['announcements','officer-performance'].includes(key)) || key==='team-chat')){
+      const label=key==='announcements'?'Announcements':key==='officer-performance'?'Officer Performance':'Team Chat';
       button=node('button','');button.type='button';button.dataset.page=key;
       button.append(node('span','ico',key==='announcements'?'!':'▮'),document.createTextNode(label));
       button.onclick=()=>window.dispatchEvent(new CustomEvent('afyalink-dashboard-navigation',{detail:{page:key}}));

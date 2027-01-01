@@ -1,7 +1,7 @@
 .workspace-title{font-weight:750;color:#0b3d91;font-size:15px;white-space:nowrap}
 #appLayout[data-workspace] .navlabel,#appLayout[data-workspace] .quicklinks,#appLayout[data-workspace] .sidebottom{display:none}
-#appLayout[data-workspace="officer"] .nav button:not([data-page="dashboard"]):not([data-page="help-requests"]):not([data-page="appointments"]):not([data-page="profile"]){display:none!important}
-#appLayout[data-workspace="admin"] .nav button:not([data-page="dashboard"]):not([data-page="help-requests"]):not([data-page="appointments"]):not([data-page="applications"]):not([data-page="officer-profiles"]):not([data-page="team-activity"]):not([data-page="gallery"]):not([data-page="stories"]):not([data-page="workspace-videos"]):not([data-page="about"]):not([data-page="desk-status"]):not([data-page="reports"]):not([data-page="profile"]){display:none!important}
+#appLayout[data-workspace="officer"] .nav button:not([data-page="dashboard"]):not([data-page="help-requests"]):not([data-page="appointments"]):not([data-page="team-chat"]):not([data-page="profile"]){display:none!important}
+#appLayout[data-workspace="admin"] .nav button:not([data-page="dashboard"]):not([data-page="help-requests"]):not([data-page="appointments"]):not([data-page="applications"]):not([data-page="officer-profiles"]):not([data-page="team-activity"]):not([data-page="announcements"]):not([data-page="officer-performance"]):not([data-page="team-chat"]):not([data-page="gallery"]):not([data-page="stories"]):not([data-page="workspace-videos"]):not([data-page="about"]):not([data-page="desk-status"]):not([data-page="reports"]):not([data-page="profile"]){display:none!important}
 #appLayout[data-workspace] .headuser .avatar{overflow:hidden;flex-shrink:0}
 #appLayout[data-workspace] .headuser .avatar img{width:100%;height:100%;object-fit:cover}
 .workspace-cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:0 0 24px}
