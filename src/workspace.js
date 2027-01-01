@@ -6,6 +6,13 @@ import {createAdminSummary} from './admin-summary.js';
 
 let profile, workspace, home, refreshId, generation = 0;
 const $ = id => document.getElementById(id);
+if (!window.__myCasesNavListener) {
+  window.__myCasesNavListener = true;
+  window.addEventListener('afyalink-open-my-cases',()=>{
+    document.querySelector('#appLayout .nav button[data-page="cases"]')?.click();
+    setTimeout(()=>document.querySelector('[data-assignment="mine"]')?.click(),0);
+  });
+}
 function node(tag, className, text) {
   const el = document.createElement(tag);
   if (className) el.className = className;
@@ -43,6 +50,8 @@ export async function prepareWorkspace(user) {
   menu.setAttribute('aria-label','Dashboard navigation');
   const items = workspace === 'admin' ? ['dashboard','help-requests','appointments','applications','officer-profiles','team-activity','gallery','stories','workspace-videos','about','desk-status','reports','profile'] : ['dashboard','help-requests','appointments','profile'];
   items.forEach(key=>{const button=layout.querySelector('.nav button[data-page="'+key+'"]'); if(button) menu.append(button);});
+  menu.querySelector('[data-assignment="all"]')?.replaceChildren('All Cases');
+  menu.querySelector('[data-assignment="mine"]')?.replaceChildren('My Cases');
   layout.querySelectorAll('#sidebar .nav:not(.workspace-nav)').forEach(nav=>nav.classList.add('legacy-nav'));
   const path = '/' + workspace;
   if (location.pathname.replace(/\/+$/,'') !== path)
@@ -94,7 +103,13 @@ export function renderWorkspaceHome(show) {
   upload.onclick=()=>document.querySelector('#sidebar [data-action="newcase"]')?.click();
   const summary = workspace === 'admin' ? createAdminSummary() : null;
   const notice = workspace === 'admin' ? createOperationalNotice() : null;
-  home.replaceChildren(...(summary ? [summary.root] : []),...(notice ? [notice.card] : []),grid,upload);
+  let myCasesCard = null;
+  if (workspace === 'officer') {
+    myCasesCard = node('button','workspace-my-cases'); myCasesCard.type = 'button';
+    myCasesCard.innerHTML = '<span class="workspace-my-cases-title">My Cases</span><strong><span data-my-pending>0</span> pending</strong><span class="workspace-my-cases-overdue"><b data-my-overdue>0</b> overdue</span><span class="workspace-my-cases-link">Open My Cases →</span>';
+    myCasesCard.onclick = () => window.dispatchEvent(new CustomEvent('afyalink-open-my-cases'));
+  }
+  home.replaceChildren(...(summary ? [summary.root] : []),...(notice ? [notice.card] : []),grid,...(myCasesCard ? [myCasesCard] : []),upload);
   const load = async () => {
     summary?.refresh();
     notice?.refresh();
@@ -112,6 +127,23 @@ export function renderWorkspaceHome(show) {
     const results = await Promise.allSettled(tasks.map(fn=>Promise.resolve().then(fn)));
     if (version !== generation || home.hidden) return;
     results.forEach((result,i)=>{ values[i].textContent = result.status === 'fulfilled' ? String(result.value) : 'Unavailable'; });
+    if (myCasesCard) {
+      try {
+        const officerId = profile?.user_id || profile?.id;
+        if (!officerId) throw new Error('Officer profile is unavailable.');
+        const {data,error} = await window.sb.from('cases').select('status,created_at,updated_at')
+          .eq('assigned_to',officerId).in('status',['Received','In Progress','Ready for Collection']);
+        if (error) throw error;
+        const rows = data || [], now = Date.now();
+        const overdue = rows.filter(c=>['Received','In Progress'].includes(c.status)).filter(c=>{
+          const updated = Date.parse(c.updated_at || ''), created = Date.parse(c.created_at || '');
+          const at = Number.isFinite(updated) ? updated : created;
+          return Number.isFinite(at) && Math.floor((now-at)/86400000) >= 7;
+        }).length;
+        myCasesCard.querySelector('[data-my-pending]').textContent = rows.length;
+        myCasesCard.querySelector('[data-my-overdue]').textContent = overdue;
+      } catch (error) { console.warn('My case counts could not be loaded:',error.message); }
+    }
   };
   load(); refreshId = setInterval(load,30000);
 }

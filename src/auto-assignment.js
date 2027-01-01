@@ -77,15 +77,29 @@ export function mountAutoAssignment({refreshCases}) {
       if (!officers.some(o=>(o.user_id || o.id) && o.full_name?.trim())) {
         status('No officers on duty. Turn on duty first or assign manually.'); return;
       }
-      const cases = await readAll(sb,'cases','id,assigned_to,status,created_at',q=>q.order('created_at').order('id'));
+      const cases = await readAll(sb,'cases','id,tracking_code,assigned_to,status,created_at',q=>q.order('created_at').order('id'));
       const plan = assignmentPlan(cases,officers);
       let assigned = 0, skipped = 0;
       try {
         for (const item of plan) {
-          const {data,error} = await sb.from('cases').update({assigned_to:item.officerId,assigned_name:item.officerName,assigned_at:new Date().toISOString()})
+          const {data,error} = await sb.from('cases').update({assigned_to:item.officerId,assigned_to_name:item.officerName,assigned_name:item.officerName,assigned_at:new Date().toISOString()})
             .eq('id',item.caseId).is('assigned_to',null).select('id').maybeSingle();
           if (error) throw error;
-          if (data) assigned++; else skipped++;
+          if (data) {
+            assigned++;
+            try {
+              const caseRow = cases.find(c=>String(c.id)===String(item.caseId));
+              const {data:{user}} = await sb.auth.getUser();
+              const actor = user?.user_metadata?.full_name || user?.email || 'Admin';
+              const caseName = caseRow?.tracking_code || String(item.caseId);
+              const details = 'Case '+caseName+' assigned to '+item.officerName+' by '+actor;
+              const {error:logError} = await sb.from('activity_logs').insert({user_id:user?.id || null,
+                officer_name:actor,officer_email:user?.email || null,action:'Case Assignment',
+                target_type:'case',target_id:String(item.caseId),target_name:caseName,details,
+                old_value:'Unassigned',new_value:item.officerName,page:location.pathname+location.hash});
+              if (logError) console.warn('Automatic case assignment activity could not be recorded:',logError.message);
+            } catch (logError) { console.warn('Automatic case assignment activity could not be recorded:',logError); }
+          } else skipped++;
         }
         status(assigned+' '+(assigned===1?'case':'cases')+' assigned'+(skipped ? '; '+skipped+' already assigned elsewhere.' : ''));
       } catch (error) {
