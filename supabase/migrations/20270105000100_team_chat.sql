@@ -93,9 +93,9 @@ with check (
   sender_id = auth.uid()
   and created_at <= now()
   and (
-    (channel_type = 'group' and recipient_id is null and public.chat_is_approved_officer(auth.uid()))
+    (channel_type = 'group' and recipient_id is null and (public.chat_is_approved_officer(auth.uid()) or public.chat_is_admin(auth.uid())))
     or (channel_type = 'direct' and recipient_id is not null and recipient_id <> auth.uid()
-        and public.chat_is_approved_officer(auth.uid()) and public.chat_is_approved_officer(recipient_id))
+        and (public.chat_is_approved_officer(auth.uid()) or public.chat_is_super_admin(auth.uid())) and public.chat_is_approved_officer(recipient_id))
     or (channel_type = 'broadcast' and recipient_id is null and public.chat_is_admin(auth.uid()))
   )
 );
