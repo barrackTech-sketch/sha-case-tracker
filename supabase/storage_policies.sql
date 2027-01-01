@@ -2,6 +2,8 @@
 -- storage.objects ownership/RLS settings. Run after security_hardening.sql.
 -- If SQL Editor reports "must be owner of table objects", use the Dashboard
 -- steps below; Supabase-managed storage tables may reject direct policy DDL.
+-- Keep application-docs, case-videos, case-videos-private and officer-media
+-- non-public. public-videos, officer-photos and officer-avatars are public-read.
 
 -- Public awareness videos: public read; approved staff upload; admins delete.
 drop policy if exists public_awareness_video_read on storage.objects;

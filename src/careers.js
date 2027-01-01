@@ -167,7 +167,9 @@ function openApplication(position = '') {
       const path = crypto.randomUUID() + '/' + safeName;
       const { error } = await sb.storage.from(bucket).upload(path,file,{ contentType:file.type });
       if (error) { doc.state.textContent = 'Upload failed: ' + error.message; throw error; }
-      doc.url = sb.storage.from(bucket).getPublicUrl(path).data.publicUrl; doc.file = file;
+      // The bucket is private. Store the object path and mint a signed URL
+      // only when an authorised officer opens the document.
+      doc.url = path; doc.file = file;
       doc.state.textContent = file.name + ' ✓ Uploaded';
     }
   }
@@ -355,10 +357,21 @@ function renderProfile(container, row, back) {
       a.disabled = true; a.textContent = 'Preparing secure link…';
       const popup = window.open('about:blank','_blank');
       try {
-        const raw = String(row[key]), marker = '/storage/v1/object/public/application-docs/';
+        const raw = String(row[key]).trim(), markers = [
+          '/storage/v1/object/public/application-docs/',
+          '/storage/v1/object/sign/application-docs/',
+          '/storage/v1/object/authenticated/application-docs/'
+        ];
         let path = raw;
-        try { const parsed = new URL(raw,location.origin), index = parsed.pathname.indexOf(marker); if (index >= 0) path = decodeURIComponent(parsed.pathname.slice(index + marker.length)); } catch {}
-        const sb = await client(), {data,error} = await sb.storage.from(bucket).createSignedUrl(path,300);
+        try {
+          const parsed = new URL(raw,location.origin);
+          const marker = markers.find(value => parsed.pathname.includes(value));
+          if (marker) path = decodeURIComponent(parsed.pathname.slice(parsed.pathname.indexOf(marker) + marker.length));
+          else path = decodeURIComponent(parsed.pathname.split('/').filter(Boolean).join('/'));
+        } catch {}
+        if (path.startsWith('application-docs/')) path = path.slice('application-docs/'.length);
+        if (!path || path.includes('..')) throw Error('The stored document path is invalid.');
+        const sb = await client(), {data,error} = await sb.storage.from(bucket).createSignedUrl(path,3600);
         if (error || !data?.signedUrl) throw error || Error('Secure document link is unavailable.');
         if (popup) popup.location = data.signedUrl; else window.location.assign(data.signedUrl);
       } catch (error) { popup?.close(); a.title = error.message || 'Document could not be opened.'; a.textContent = 'Document unavailable'; }
