@@ -73,6 +73,8 @@ grant execute on function public.chat_is_super_admin(uuid) to authenticated;
 
 alter table public.chat_messages enable row level security;
 alter table public.broadcast_reads enable row level security;
+revoke all on public.chat_messages from anon, public;
+revoke all on public.broadcast_reads from anon, public;
 grant select, insert, delete on public.chat_messages to authenticated;
 grant select, insert on public.broadcast_reads to authenticated;
 
