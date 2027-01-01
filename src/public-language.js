@@ -1,6 +1,7 @@
 import './public-language.css';
 
 const sw = {
+  'Live service statistics':'Takwimu za huduma za sasa','Total cases handled':'Jumla ya kesi zilizoshughulikiwa','Cases resolved':'Kesi zilizotatuliwa','Officers on duty now':'Maafisa walio kazini sasa','Cases handled this month':'Kesi zilizoshughulikiwa mwezi huu','Every case gets a reference number you can track.':'Kila kesi hupata nambari ya kumbukumbu unayoweza kufuatilia.',
   'Meet the Afyalink Team':'Kutana na Timu ya Afyalink','On Duty Now':'Yupo Kazini Sasa','Off Duty':'Hayuko Kazini','Our Team':'Timu Yetu',
   'Work With Us':'Fanya Kazi Nasi','Join the Afyalink Team':'Jiunge na Timu ya Afyalink',
   'Apply Now':'Tuma Maombi','Track My Application':'Fuatilia Maombi Yangu','Apply for this Position':'Tuma Maombi ya Nafasi Hii',

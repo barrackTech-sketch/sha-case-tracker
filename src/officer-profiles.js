@@ -7,7 +7,7 @@ const titles = ['Registration Officer','Customer Care Officer','Data Entry Offic
 const languages = ['English','Kiswahili','Dholuo','Other'];
 const shifts = ['Day','Night','Rotating','24/7 On Call'];
 const columns = 'id,user_id,role,full_name,job_title,station,phone,whatsapp,photo_url,bio,skills,languages,shift,is_on_duty,approved,is_admin,created_at,updated_at';
-const publicColumns = 'full_name,job_title,station,phone,whatsapp,photo_url,bio,languages,is_on_duty';
+const publicColumns = 'full_name,job_title,station,phone,whatsapp,photo_url,bio,languages,is_on_duty,approved';
 let currentUser = null, admin = false, layoutObserver, presenceTimer, lastSeenAvailable = false;
 function el(tag, cls = '', text = '') {
   const n = document.createElement(tag); if (cls) n.className = cls; if (text !== '') n.textContent = text; return n;
@@ -102,6 +102,7 @@ async function renderProfile(container) {
     if (!isPage('My Profile')) return;
     const form = el('form','op-form'), notice = el('div','op-profile-notice');
     const badge = approvalBadge(profile?.approved === true); notice.append(badge);
+    if (profile?.officer_code) notice.append(el('p','op-officer-code','Officer ID: '+profile.officer_code));
     if (!profile) notice.append(el('p','','Complete your profile to appear on the Afyalink team page after approval.'));
     const photo = el('div','op-photo'); const preview = el('div'); preview.append(avatar(profile || {}));
     const file = input('file'); file.accept = 'image/jpeg,image/png,image/webp';
@@ -171,17 +172,21 @@ async function renderProfile(container) {
   } catch (error) { if (isPage('My Profile')) container.replaceChildren(el('p','op-message op-error',error.message || 'Profile could not be loaded.')); }
 }
 async function allProfiles(withPresence = false, withDevice = false) {
-  const sb = await client(); let rows = [], deviceColumns = withDevice;
+  const sb = await client(); let rows = [], deviceColumns = withDevice, codeColumn = true;
   for (let offset = 0; ; offset += 1000) {
-    const selection = columns + (deviceColumns ? ',device_id,last_device,last_seen_at' : withPresence && lastSeenAvailable ? ',last_seen_at' : '');
+    const selection = columns + (codeColumn ? ',officer_code' : '') + (deviceColumns ? ',device_id,last_device,last_seen_at' : withPresence && lastSeenAvailable ? ',last_seen_at' : '');
     const { data, error } = await sb.from('officer_profiles').select(selection).order('created_at',{ascending:false}).range(offset,offset+999);
+    if (error && codeColumn && /officer_code|column/i.test(error.message || '')) { codeColumn = false; rows = []; offset = -1000; continue; }
     if (error && deviceColumns && ['42703','PGRST204'].includes(error.code)) { deviceColumns = false; rows = []; offset = -1000; continue; }
     if (error) throw error; rows.push(...(data || [])); if ((data || []).length < 1000) return rows;
   }
 }
 function profileHeading(profile) {
-  const head = el('div','op-card-heading'); head.append(avatar(profile),el('h3','',profile.full_name || 'Officer'),
-    el('p','op-role',profile.job_title || ''),el('p','op-detail',profile.station || '')); return head;
+  const head = el('div','op-card-heading'), name=el('h3','',profile.full_name || 'Officer');
+  if (profile.approved === true) { const verified=el('span','op-verified','✓'); verified.setAttribute('role','img'); verified.setAttribute('aria-label','Verified officer'); verified.title='Verified officer'; name.append(' ',verified); }
+  head.append(avatar(profile),name,el('p','op-role',profile.job_title || ''),el('p','op-detail',profile.station || ''));
+  if (profile.officer_code) head.append(el('p','op-officer-code','Officer ID: '+profile.officer_code));
+  return head;
 }
 function online(row) {
   const seen = Date.parse(row.last_seen_at || ''); return Number.isFinite(seen) && seen <= Date.now() && Date.now() - seen <= 120000;
@@ -308,8 +313,10 @@ async function refreshTeam() {
   try {
     const sb = await client(); const rows = [];
     for (let offset = 0; ; offset += 1000) {
-      const { data, error } = await sb.from('officer_profiles').select(publicColumns).eq('approved',true)
+      let { data, error } = await sb.from('officer_profiles').select(publicColumns+',officer_code').eq('approved',true)
         .order('is_on_duty',{ascending:false}).range(offset,offset+999);
+      if (error && /officer_code|column/i.test(error.message || '')) ({data,error}=await sb.from('officer_profiles').select(publicColumns).eq('approved',true)
+        .order('is_on_duty',{ascending:false}).range(offset,offset+999));
       if (error) throw error; rows.push(...(data || [])); if ((data || []).length < 1000) break;
     }
     if (version !== teamRequest) return;
