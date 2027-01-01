@@ -35,6 +35,22 @@ export function saveCsv(filename, rows) {
   document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
 }
 
+// Capture the case-list export click before the legacy handler, so the CSV
+// always mirrors the visible filtered rows and uses the current receipt fields.
+document.addEventListener('click',event=>{
+  const button = event.target.closest('[data-export="cases"]');
+  if (!button || document.getElementById('appLayout')?.dataset.workspace !== 'admin') return;
+  event.preventDefault(); event.stopImmediatePropagation();
+  const all = window.__getCases?.() || [];
+  const visible = new Set([...document.querySelectorAll('#caserows tr[data-id]')].map(row=>row.dataset.id));
+  const rows = all.filter(c=>visible.has(String(c.tracking_code || '')));
+  saveCsv('afyalink-cases-'+csvDate()+'.csv',[
+    ['Reference','Date Submitted','Client Name','Phone','County','Categories','Status','Assigned Officer','Ready Date','Resolved Date'],
+    ...rows.map(c=>[c.tracking_code,c.created_at,c.full_name,c.phone,c.county,c.category,c.status,
+      c.assigned_to_name || c.assigned_name,c.ready_at,c.resolved_at])
+  ]);
+},true);
+
 export async function caseSearchColumns(sb) {
   const names = ['sha_number','member_number','sha_no','member_no'];
   const found = await Promise.all(names.map(async name=>{const {error} = await sb.from('cases').select(name).limit(0); return error ? null : name;}));

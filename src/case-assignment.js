@@ -5,6 +5,50 @@ function el(tag,cls,text) {
 document.querySelector('[data-assignment="all"]')?.replaceChildren('All Cases');
 document.querySelector('[data-assignment="mine"]')?.replaceChildren('My Cases');
 let approvedOfficers = [];
+let loadingApproved = false, didLoadApproved = false;
+function ensureAssignmentFilters() {
+  const group = document.querySelector('.assignment-filters');
+  if (!group || group.querySelector('#assignedOfficerFilter')) return;
+  const officer = document.createElement('select'); officer.id = 'assignedOfficerFilter'; officer.className = 'select';
+  officer.setAttribute('aria-label','Filter by assigned officer'); officer.innerHTML = '<option value="">All officers</option><option value="__unassigned">Unassigned</option>';
+  const dates = document.createElement('select'); dates.id = 'caseDateRangeFilter'; dates.className = 'select';
+  dates.setAttribute('aria-label','Filter cases by date');
+  dates.innerHTML = '<option value="all">All dates</option><option value="today">Today</option><option value="week">This Week</option><option value="month">This Month</option>';
+  group.append(officer,dates);
+  const changed = () => window.__refreshOfficerCases?.();
+  officer.addEventListener('change',changed); dates.addEventListener('change',changed);
+}
+function localDayParts(date = new Date()) {
+  return new Intl.DateTimeFormat('en-CA',{timeZone:'Africa/Nairobi',year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
+}
+function inDateRange(value,range) {
+  if (!range || range === 'all') return true;
+  const timestamp = Date.parse(value || ''); if (!Number.isFinite(timestamp)) return false;
+  const [year,month,day] = localDayParts().split('-').map(Number);
+  const today = Date.parse(`${year}-${String(month).padStart(2,'0')}-${String(day).padStart(2,'0')}T00:00:00+03:00`);
+  let start = today;
+  if (range === 'week') {
+    const weekday = new Date(today).getUTCDay();
+    start = today - ((weekday + 6) % 7) * 86400000;
+  } else if (range === 'month') start = Date.parse(`${year}-${String(month).padStart(2,'0')}-01T00:00:00+03:00`);
+  return timestamp >= start && timestamp < today + 86400000;
+}
+function populateOfficerFilter() {
+  ensureAssignmentFilters();
+  if (didLoadApproved || loadingApproved || !window.sb) return;
+  loadingApproved = true;
+  loadApprovedOfficers().then(rows=>{
+    didLoadApproved = true;
+    const select = document.getElementById('assignedOfficerFilter'); if (!select) return;
+    const selected = select.value;
+    select.innerHTML = '<option value="">All officers</option><option value="__unassigned">Unassigned</option>' + rows.map(o=>{
+      const id = o.user_id || o.id;
+      return '<option value="'+String(id).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'">'+String(o.full_name).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))+'</option>';
+    }).join('');
+    if ([...select.options].some(o=>o.value===selected)) select.value = selected;
+    window.__refreshOfficerCases?.();
+  }).catch(error=>console.warn('Assigned-officer filter could not load officers:',error.message)).finally(()=>{loadingApproved=false;});
+}
 export async function loadApprovedOfficers() {
   const {data,error} = await window.sb.from('officer_profiles').select('id,user_id,full_name')
     .eq('approved',true).order('full_name');
@@ -79,6 +123,12 @@ if (!window.__assignmentSaveListener) {
   });
 }
 export function matchesAssignment(c,filter,userId) {
+  ensureAssignmentFilters(); populateOfficerFilter();
+  const officerFilter = document.getElementById('assignedOfficerFilter')?.value || '';
+  const dateRange = document.getElementById('caseDateRangeFilter')?.value || 'all';
+  if (officerFilter === '__unassigned' && c.assigned_to) return false;
+  if (officerFilter && officerFilter !== '__unassigned' && c.assigned_to !== officerFilter) return false;
+  if (!inDateRange(c.created_at,dateRange)) return false;
   if (filter === 'unassigned') return !c.assigned_to;
   if (filter === 'mine') return Boolean(userId && c.assigned_to === userId);
   return true;
