@@ -131,9 +131,10 @@ function renderConference(container) {
 async function officerIdentity() {
   const sb = await client(); const { data, error } = await sb.auth.getUser();
   if (error || !data?.user) throw Error('Sign in again to manage notifications.');
-  const { data: profile, error: profileError } = await sb.from('officer_profiles').select('full_name').eq('user_id', data.user.id).maybeSingle();
+  let { data: profile, error: profileError } = await sb.from('officer_profiles').select('full_name,role').eq('user_id', data.user.id).maybeSingle();
+  if (!profile && !profileError) ({ data: profile, error: profileError } = await sb.from('officer_profiles').select('full_name,role').eq('id', data.user.id).maybeSingle());
   if (profileError) throw profileError;
-  return { sb, user: data.user, name: profile?.full_name?.trim() || data.user.email || 'Officer' };
+  return { sb, user: data.user, role: profile?.role || 'officer', name: profile?.full_name?.trim() || data.user.email || 'Officer' };
 }
 function renderNotifications(container, version) {
   const form = element('form', 'cn-form');
@@ -158,13 +159,13 @@ function renderNotifications(container, version) {
       if (!rows.length) list.append(element('p', 'cn-muted', 'No notifications yet.'));
       for (const row of rows) {
         const card = noticeCard(row);
-        if (identity && row.created_by === identity.user.id) {
+        if (identity && ['admin','super_admin'].includes(identity.role)) {
           const remove = element('button', 'cn-secondary', 'Delete'); remove.type = 'button';
           remove.onclick = async () => {
             if (!window.confirm('Delete this notification?')) return;
             remove.disabled = true;
             try {
-              const { data, error } = await identity.sb.from('notifications').delete().eq('id', row.id).eq('created_by', identity.user.id).select('id').maybeSingle();
+              const { data, error } = await identity.sb.from('notifications').delete().eq('id', row.id).select('id').maybeSingle();
               if (error || !data) throw error || Error('Notification could not be deleted.');
               inform('Notification deleted.'); await refresh(); loadPublicNotices();
             } catch (error) { inform(error.message || 'Delete failed.', true); remove.disabled = false; }

@@ -15,7 +15,7 @@ const sources = [
   ['officer_profiles','full_name,job_title,approved,is_on_duty,updated_at','updated_at'],
   ['job_applications','full_name,job_position,status,updated_at','updated_at'],
   ['help_requests','full_name,service,status,updated_at','updated_at'],
-  ['appointments','full_name,service,status,preferred_date,preferred_time,updated_at','updated_at'],
+  ['appointments','citizen_name,service,status,preferred_date,preferred_time,created_at','created_at'],
   ['gallery_photos','caption,created_at','created_at'],
   ['testimonials','service,created_at','created_at'],
   ['public_videos','title,caption,created_at','created_at']
@@ -60,7 +60,7 @@ function normalize(table, r, dateColumn) {
     details = r.job_title || ''; tone = 'blue';
   } else if (table === 'job_applications' || table === 'help_requests' || table === 'appointments') {
     type = table === 'job_applications' ? 'Applications' : table === 'help_requests' ? 'Help Requests' : 'Appointments';
-    name = r.full_name || 'Unnamed record'; sentence = type + ': ' + name + ' · ' + (r.status || 'Status unavailable');
+    name = (table === 'appointments' ? r.citizen_name : r.full_name) || 'Unnamed record'; sentence = type + ': ' + name + ' · ' + (r.status || 'Status unavailable');
     details = r.job_position || r.service || '';
     if (table === 'appointments') details += [r.preferred_date,r.preferred_time].filter(Boolean).map(x => ' · ' + x).join('');
     tone = 'orange';

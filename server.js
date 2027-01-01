@@ -43,14 +43,13 @@ app.post('/api/admin/backup', async (req, res) => {
     if (!profileResult.data) profileResult = await adminClient.from('officer_profiles').select('role,approved').eq('id', auth.user.id).maybeSingle();
     if (profileResult.error) throw new Error('officer_profiles: ' + profileResult.error.message);
     if (profileResult.data?.role !== 'super_admin' || profileResult.data?.approved !== true) return res.status(403).json({ error: 'Backup exports are restricted to approved Super Admins.' });
-    const [cases, officers, leads, notifications] = await Promise.all([
+    const [cases, officers, notifications] = await Promise.all([
       readAllRows(adminClient, 'cases'), readAllRows(adminClient, 'officer_profiles'),
-      readAllRows(adminClient, 'whatsapp_leads', true), readAllRows(adminClient, 'notifications')
+      readAllRows(adminClient, 'notifications')
     ]);
     const backup = { product: 'Afyalink', generated_at: new Date().toISOString(), timezone: 'Africa/Nairobi',
-      tables: { cases, officer_profiles: officers, whatsapp_leads: leads, notifications },
-      counts: { cases: cases.length, officer_profiles: officers.length, whatsapp_leads: leads.length, notifications: notifications.length },
-      optional_table_note: leads.length ? null : 'whatsapp_leads is absent or empty; confirm its status in Supabase.' };
+      tables: { cases, officer_profiles: officers, notifications },
+      counts: { cases: cases.length, officer_profiles: officers.length, notifications: notifications.length } };
     const stamp = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Nairobi', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     res.set('Content-Type', 'application/json; charset=utf-8');
     res.set('Content-Disposition', 'attachment; filename="afyalink-backup-' + stamp + '.json"');

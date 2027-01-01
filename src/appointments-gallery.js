@@ -55,7 +55,7 @@ function mountPublic() {
     }
     submit.disabled = true; inform(result, 'Submitting appointment…');
     try {
-      const sb = await client(); const { error } = await sb.from('appointments').insert({ full_name:name.value.trim(), phone:phone.value.trim(), service:service.value, preferred_date:date.value, preferred_time:time.value, status:'Pending' });
+      const sb = await client(); const { error } = await sb.from('appointments').insert({ citizen_name:name.value.trim(), phone:phone.value.trim(), service:service.value, preferred_date:date.value, preferred_time:time.value, status:'Pending' });
       if (error) throw error; form.reset(); date.min = today(); inform(result, 'Appointment received. We will call you to confirm.');
     } catch (error) { inform(result, error.message || 'Appointment could not be submitted.', true); }
     finally { submit.disabled = false; }
@@ -86,7 +86,7 @@ export async function renderAppointments() {
     const shown = rows.filter(row => filter.value === 'All' || row.status === filter.value); list.replaceChildren();
     inform(result, shown.length ? '' : 'No appointments found.');
     shown.forEach(row => {
-      const card = el('article', 'ag-card'); card.append(el('h3', '', row.full_name || 'Appointment'), el('p', '', row.service || ''), el('p', '', [row.preferred_date, row.preferred_time].filter(Boolean).join(' · ')), el('p', '', 'Status: ' + (row.status || '')));
+      const card = el('article', 'ag-card'); card.append(el('h3', '', row.citizen_name || 'Appointment'), el('p', '', row.service || ''), el('p', '', [row.preferred_date, row.preferred_time].filter(Boolean).join(' · ')), el('p', '', 'Status: ' + (row.status || '')));
       const links = el('div', 'ag-actions'); if (row.phone) { const call = el('a', 'btn', row.phone); call.href = 'tel:' + row.phone; links.append(call); }
       const number = phone254(row.phone); if (number) { const chat = el('a', 'btn', 'WhatsApp'); chat.href = 'https://wa.me/' + number + '?text=' + encodeURIComponent('Hello Afyalink, regarding your appointment'); chat.target = '_blank'; chat.rel = 'noopener noreferrer'; links.append(chat); }
       card.append(links); const controls = el('div', 'ag-actions'), note = el('p', 'ag-feedback'); note.setAttribute('role','status');
@@ -95,7 +95,7 @@ export async function renderAppointments() {
         button.onclick = async () => {
           controls.querySelectorAll('button').forEach(b => { b.disabled = true; }); inform(note, 'Saving…');
           try {
-            const sb = await client(); const query = matchRow(sb.from('appointments').update({ status }), row, ['created_at','full_name','phone','service']);
+            const sb = await client(); const query = matchRow(sb.from('appointments').update({ status }), row, ['created_at','citizen_name','phone','service']);
             const { error } = await query; if (error) throw error; row.status = status; pendingBadge(); draw();
           } catch (error) { inform(note, error.message || 'Could not update appointment.', true); controls.querySelectorAll('button').forEach(b => { b.disabled = false; }); }
         }; controls.append(button);

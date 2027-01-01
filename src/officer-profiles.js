@@ -58,7 +58,7 @@ async function ownProfile(user) {
 }
 async function refreshAdmin() {
   const user = currentUser; if (!user) return;
-  try { const row = await ownProfile(user); if (currentUser?.id !== user.id) return; admin = row?.is_admin === true; adminMenu(); }
+  try { const row = await ownProfile(user); if (currentUser?.id !== user.id) return; admin = ['admin','super_admin'].includes(row?.role); adminMenu(); }
   catch { if (currentUser?.id === user.id) { admin = false; adminMenu(); } }
 }
 export function startPresence(user) {
@@ -213,7 +213,7 @@ async function renderAdmin(container, activity = false) {
   const pageTitle = activity ? 'Team Activity' : 'Officer Profiles';
   container.append(el('p','op-message','Loading officer profiles.'));
   try {
-    if (!currentUser || (await ownProfile(currentUser))?.is_admin !== true) throw Error('Administrator access is required.');
+    if (!currentUser || !['admin','super_admin'].includes((await ownProfile(currentUser))?.role)) throw Error('Administrator access is required.');
     if (activity) {
       const { renderTeamActivity } = await import('./team-activity.js');
       if (isPage(pageTitle)) renderTeamActivity(container, () => $('officerProfilesNav')?.click());
@@ -225,11 +225,8 @@ async function renderAdmin(container, activity = false) {
     exportButton.onclick = async () => {
       exportButton.disabled = true; message(feedback,'Preparing export.');
       try {
-        const sb = await client(), officers = [];
-        for (let offset=0; ; offset+=1000) {
-          const {data,error} = await sb.from('officer_profiles').select('full_name,role,station,county,phone,is_on_duty').order('full_name').range(offset,offset+999);
-          if (error) throw error; const page = data || []; officers.push(...page); if (page.length<1000) break;
-        }
+        const sb = await client(), {data:officers,error} = await sb.rpc('admin_export_officer_profiles');
+        if (error) throw error;
         saveCsv('afyalink-officers-'+csvDate()+'.csv',[['Full name','Role','Station','County','Phone','On duty'],...officers.map(o=>[o.full_name,o.role,o.station,o.county,o.phone,o.is_on_duty ? 'Yes' : 'No'])]);
         message(feedback,'Officers CSV downloaded.');
       } catch(error) { message(feedback,error.message || 'Export failed.',true); }
