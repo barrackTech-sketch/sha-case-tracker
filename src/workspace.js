@@ -48,8 +48,17 @@ export async function prepareWorkspace(user) {
   const menu = layout.querySelector('.workspace-nav') || node('nav','nav workspace-nav');
   if (!menu.isConnected) layout.querySelector('#sidebar .nav').before(menu);
   menu.setAttribute('aria-label','Dashboard navigation');
-  const items = workspace === 'admin' ? ['dashboard','help-requests','appointments','applications','officer-profiles','team-activity','gallery','stories','workspace-videos','about','desk-status','reports','profile'] : ['dashboard','help-requests','appointments','profile'];
-  items.forEach(key=>{const button=layout.querySelector('.nav button[data-page="'+key+'"]'); if(button) menu.append(button);});
+  const items = workspace === 'admin' ? ['dashboard','help-requests','appointments','applications','officer-profiles','team-activity','announcements','officer-performance','gallery','stories','workspace-videos','about','desk-status','reports','profile'] : ['dashboard','help-requests','appointments','profile'];
+  items.forEach(key=>{
+    let button=layout.querySelector('.nav button[data-page="'+key+'"]');
+    if(!button && workspace==='admin' && ['announcements','officer-performance'].includes(key)){
+      const label=key==='announcements'?'Announcements':'Officer Performance';
+      button=node('button','');button.type='button';button.dataset.page=key;
+      button.append(node('span','ico',key==='announcements'?'!':'▮'),document.createTextNode(label));
+      button.onclick=()=>window.dispatchEvent(new CustomEvent('afyalink-dashboard-navigation',{detail:{page:key}}));
+    }
+    if(button) menu.append(button);
+  });
   menu.querySelector('[data-assignment="all"]')?.replaceChildren('All Cases');
   menu.querySelector('[data-assignment="mine"]')?.replaceChildren('My Cases');
   layout.querySelectorAll('#sidebar .nav:not(.workspace-nav)').forEach(nav=>nav.classList.add('legacy-nav'));
