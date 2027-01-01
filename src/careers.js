@@ -190,9 +190,9 @@ function openApplication(position = '') {
     busy = true; submit.disabled = back.disabled = true; feedback(message,'Submitting application…');
     try {
       const sb = await client();
-      const { data:existing, error:checkError } = await sb.from('job_applications').select('id').eq('job_position',job.value).in('phone',phoneVariants(phone.value)).limit(1);
+      const { data:alreadyApplied, error:checkError } = await sb.rpc('application_already_exists',{p_phone:phone.value,p_job_position:job.value});
       if (checkError) throw checkError;
-      if (existing?.length) { feedback(message,'You have already applied for this position. Use Track My Application to check your status.',true); return; }
+      if (alreadyApplied === true) { feedback(message,'You have already applied for this position. Use Track My Application to check your status.',true); return; }
       await uploadDocuments();
       const institutionText = [institution.value.trim(), year.value ? 'Year completed: ' + year.value : ''].filter(Boolean).join(' · ');
       const values = {
@@ -351,10 +351,19 @@ function renderProfile(container, row, back) {
   }
   [['cv_url','View CV'],['certificate_url','View Certificate']].forEach(([key,label]) => {
     if (!row[key]) return;
-    try {
-      const url = new URL(row[key]); if (!['https:','http:'].includes(url.protocol)) return;
-      const a = el('a','btn',label); a.href = url.href; a.target = '_blank'; a.rel = 'noopener noreferrer'; links.append(a);
-    } catch {}
+    const a = button(label); a.onclick = async () => {
+      a.disabled = true; a.textContent = 'Preparing secure link…';
+      const popup = window.open('about:blank','_blank');
+      try {
+        const raw = String(row[key]), marker = '/storage/v1/object/public/application-docs/';
+        let path = raw;
+        try { const parsed = new URL(raw,location.origin), index = parsed.pathname.indexOf(marker); if (index >= 0) path = decodeURIComponent(parsed.pathname.slice(index + marker.length)); } catch {}
+        const sb = await client(), {data,error} = await sb.storage.from(bucket).createSignedUrl(path,300);
+        if (error || !data?.signedUrl) throw error || Error('Secure document link is unavailable.');
+        if (popup) popup.location = data.signedUrl; else window.location.assign(data.signedUrl);
+      } catch (error) { popup?.close(); a.title = error.message || 'Document could not be opened.'; a.textContent = 'Document unavailable'; }
+      finally { a.disabled = false; if (a.textContent === 'Preparing secure link…') a.textContent = label; }
+    }; links.append(a);
   });
   section.append(links);
   const form = el('form','career-form'); form.append(el('h3','','Officer review'));

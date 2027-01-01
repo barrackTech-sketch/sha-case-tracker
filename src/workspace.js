@@ -21,10 +21,16 @@ function node(tag, className, text) {
 }
 export async function prepareWorkspace(user) {
   const sb = window.sb;
+  const layout = $('appLayout'); if (layout) layout.style.visibility = 'hidden';
   try { profile = sb ? await findProfile(sb,user.id) : null; }
   catch (error) { console.warn('Profile could not be loaded:',error.message); profile = null; }
+  if (!profile || profile.approved !== true) {
+    const gate=$('loginGate'),home=$('publicHomePanel'),login=$('loginPanel');
+    if(gate&&home&&login){let pending=$('pendingApprovalPanel');if(!pending){pending=node('section','pending-approval-panel');pending.id='pendingApprovalPanel';pending.append(node('h1','','Pending approval'),node('p','','Your officer account is awaiting approval by an administrator. Dashboard access will be available after approval.'));const signout=node('button','btn','Sign out');signout.type='button';signout.onclick=()=>document.getElementById('logoutBtn')?.click();pending.append(signout);gate.querySelector('.login-card')?.append(pending)}home.hidden=true;login.hidden=true;pending.hidden=false;gate.hidden=false}
+    if(layout){layout.hidden=true;layout.style.visibility=''}
+    throw Error('Pending approval. Dashboard access is not available yet.');
+  }
   workspace = ['admin','super_admin'].includes(profile?.role) ? 'admin' : 'officer';
-  const layout = $('appLayout');
   layout.dataset.workspace = workspace;
   const title = workspace === 'admin' ? 'Admin Dashboard' : 'Officer Dashboard';
   let label = layout.querySelector('.workspace-title');
@@ -48,11 +54,11 @@ export async function prepareWorkspace(user) {
   const menu = layout.querySelector('.workspace-nav') || node('nav','nav workspace-nav');
   if (!menu.isConnected) layout.querySelector('#sidebar .nav').before(menu);
   menu.setAttribute('aria-label','Dashboard navigation');
-  const items = workspace === 'admin' ? ['dashboard','help-requests','appointments','applications','officer-profiles','team-activity','announcements','officer-performance','team-chat','gallery','stories','workspace-videos','about','desk-status','reports','profile'] : ['dashboard','help-requests','appointments','team-chat','profile'];
+  const items = workspace === 'admin' ? ['dashboard','help-requests','appointments','applications','officer-profiles','team-activity','announcements','officer-performance','team-chat','gallery','stories','workspace-videos','about','desk-status','reports','profile',...(profile?.role==='super_admin'?['backup']:[])] : ['dashboard','help-requests','appointments','team-chat','profile'];
   items.forEach(key=>{
     let button=layout.querySelector('.nav button[data-page="'+key+'"]');
-    if(!button && ((workspace==='admin' && ['announcements','officer-performance'].includes(key)) || key==='team-chat')){
-      const label=key==='announcements'?'Announcements':key==='officer-performance'?'Officer Performance':'Team Chat';
+    if(!button && ((workspace==='admin' && ['announcements','officer-performance'].includes(key)) || (workspace==='admin'&&profile?.role==='super_admin'&&key==='backup') || key==='team-chat')){
+      const label=key==='announcements'?'Announcements':key==='officer-performance'?'Officer Performance':key==='backup'?'Backup':'Team Chat';
       button=node('button','');button.type='button';button.dataset.page=key;
       button.append(node('span','ico',key==='announcements'?'!':'▮'),document.createTextNode(label));
       button.onclick=()=>window.dispatchEvent(new CustomEvent('afyalink-dashboard-navigation',{detail:{page:key}}));
@@ -69,6 +75,8 @@ export async function prepareWorkspace(user) {
     home = node('section','workspace-home'); home.id = 'workspaceHome'; home.hidden = true;
     layout.querySelector('.content .welcome').after(home);
   }
+  layout.style.visibility = '';
+  return profile;
 }
 async function countOnDuty() {
   let total = 0;
